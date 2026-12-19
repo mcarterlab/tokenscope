@@ -24,7 +24,7 @@ def sample_report(*results):
                value=8192, unit="tokens", provenance="mixed",
                notes=["the failure at 16384 tokens is a cliff to check by hand"]),
     )
-    return RunReport("http://127.0.0.1:11434/v1", "qwen2.5-coder:3b", Settings(reps=1),
+    return RunReport("http://127.0.0.1:8080/v1", "qwen2.5-coder:3b", Settings(reps=1),
                      results)
 
 
@@ -34,7 +34,7 @@ class ConsoleTest(unittest.TestCase):
 
     def test_header_names_the_endpoint_and_the_model(self):
         text = self.render()
-        self.assertIn("http://127.0.0.1:11434/v1", text)
+        self.assertIn("http://127.0.0.1:8080/v1", text)
         self.assertIn("qwen2.5-coder:3b", text)
 
     def test_every_check_appears_with_its_verdict_and_bar(self):

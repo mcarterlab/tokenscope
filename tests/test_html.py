@@ -21,7 +21,7 @@ def report_with(*results, model="qwen2.5-coder:3b"):
                "a parseable object on all 2 attempts", value=1.0, unit="good attempts",
                provenance="measured", elapsed_s=0.4),
     )
-    return RunReport("http://127.0.0.1:11434/v1", model, Settings(reps=1), results)
+    return RunReport("http://127.0.0.1:8000/v1", model, Settings(reps=1), results)
 
 
 class HtmlTest(unittest.TestCase):
@@ -42,7 +42,7 @@ class HtmlTest(unittest.TestCase):
     def test_it_names_the_model_the_endpoint_and_the_verdict(self):
         text = self.render()
         self.assertIn("qwen2.5-coder:3b", text)
-        self.assertIn("http://127.0.0.1:11434/v1", text)
+        self.assertIn("http://127.0.0.1:8000/v1", text)
         self.assertIn("NOT TRUSTED", text)
 
     def test_every_check_is_on_the_page(self):
