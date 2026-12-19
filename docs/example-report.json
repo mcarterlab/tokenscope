@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "tokenscope": "0.1.0",
+  "endpoint": "http://127.0.0.1:11434/v1",
+  "model": "qwen2.5-coder:3b",
+  "started_at": "2026-12-18T22:27:49-05:00",
+  "finished_at": "2026-12-18T22:27:52-05:00",
+  "environment": {
+    "tokenscope": "0.1.0",
+    "python": "3.14.7",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "cpus": 16
+  },
+  "settings": {
+    "min_tokens_per_s": 20.0,
+    "max_ttft_s": 2.0,
+    "reps": 3,
+    "determinism_runs": 4,
+    "context_sizes": [
+      1024,
+      2048,
+      4096,
+      8192
+    ],
+    "min_context_tokens": 1024,
+    "max_answer_tokens": 256,
+    "request_timeout_s": 120.0
+  },
+  "summary": {
+    "verdict": "trusted",
+    "exit_code": 0,
+    "checks": 4,
+    "passed": 4,
+    "failed": 0,
+    "unmeasured": 0
+  },
+  "results": [
+    {
+      "name": "throughput",
+      "verdict": "pass",
+      "headline": "228.8 tokens/s median over 3 runs, 17 ms to first token",
+      "gate": ">= 20.0 tokens/s and <= 2000 ms to first token",
+      "value": 228.83,
+      "unit": "tokens/s",
+      "provenance": "measured",
+      "figures": {
+        "median_tokens_per_s": 228.83,
+        "min_tokens_per_s": 226.67,
+        "max_tokens_per_s": 229.18,
+        "stdev_tokens_per_s": 1.36,
+        "worst_ttft_ms": 16.9,
+        "cold_start_ttft_ms": 195.8,
+        "runs": 3,
+        "truncated": 0
+      },
+      "notes": [],
+      "samples": [
+        {
+          "rep": 1,
+          "ttft_s": 0.01595700008329004,
+          "ttft_ms": 16.0,
+          "tokens_per_s": 226.67,
+          "answer_tokens": 51,
+          "wall_s": 0.246,
+          "usage": true,
+          "complete": true
+        },
+        {
+          "rep": 2,
+          "ttft_s": 0.016858500079251826,
+          "ttft_ms": 16.9,
+          "tokens_per_s": 228.83,
+          "answer_tokens": 51,
+          "wall_s": 0.245,
+          "usage": true,
+          "complete": true
+        },
+        {
+          "rep": 3,
+          "ttft_s": 0.015705099911428988,
+          "ttft_ms": 15.7,
+          "tokens_per_s": 229.18,
+          "answer_tokens": 51,
+          "wall_s": 0.243,
+          "usage": true,
+          "complete": true
+        }
+      ],
+      "elapsed_s": 1.27
+    },
+    {
+      "name": "determinism",
+      "verdict": "pass",
+      "headline": "4 of 4 runs byte-identical",
+      "gate": "one distinct answer across 4 runs at temperature 0, seed 12345",
+      "value": 1,
+      "unit": "distinct answers",
+      "provenance": "measured",
+      "figures": {
+        "runs": 4,
+        "distinct_answers": 1,
+        "matching_the_most_common": 4,
+        "seed": 12345,
+        "temperature": 0.0
+      },
+      "notes": [],
+      "samples": [
+        {
+          "run": 1,
+          "chars": 57,
+          "preview": "The sea is vast, vast, vast, and full of life and wonder."
+        },
+        {
+          "run": 2,
+          "chars": 57,
+          "preview": "The sea is vast, vast, vast, and full of life and wonder."
+        },
+        {
+          "run": 3,
+          "chars": 57,
+          "preview": "The sea is vast, vast, vast, and full of life and wonder."
+        },
+        {
+          "run": 4,
+          "chars": 57,
+          "preview": "The sea is vast, vast, vast, and full of life and wonder."
+        }
+      ],
+      "elapsed_s": 0.36
+    },
+    {
+      "name": "context",
+      "verdict": "pass",
+      "headline": "recalled the code at every size up to 8128 tokens (largest tested)",
+      "gate": ">= 1024 tokens of usable context",
+      "value": 8128,
+      "unit": "tokens",
+      "provenance": "mixed",
+      "figures": {
+        "usable_tokens": 8128,
+        "first_failure_tokens": null,
+        "largest_tested_tokens": 8128,
+        "sizes_tested": 4
+      },
+      "notes": [
+        "the largest size tested was recalled; nothing above 8128 tokens was tried, so this is a floor, not the model's ceiling",
+        "prompt sizes are estimated at four characters per token; the recall verdicts are exact, the sizes are not"
+      ],
+      "samples": [
+        {
+          "target_tokens": 1024,
+          "estimated_prompt_tokens": 1080,
+          "recalled": true,
+          "answer": "CODE-MTZ82J"
+        },
+        {
+          "target_tokens": 2048,
+          "estimated_prompt_tokens": 2078,
+          "recalled": true,
+          "answer": "CODE-BKXVP4"
+        },
+        {
+          "target_tokens": 4096,
+          "estimated_prompt_tokens": 4096,
+          "recalled": true,
+          "answer": "CODE-3SQTA9"
+        },
+        {
+          "target_tokens": 8192,
+          "estimated_prompt_tokens": 8128,
+          "recalled": true,
+          "answer": "CODE-Y85A2Z"
+        }
+      ],
+      "elapsed_s": 1.32
+    },
+    {
+      "name": "structure",
+      "verdict": "pass",
+      "headline": "2 of 2 attempts a complete JSON object with the right types",
+      "gate": "a parseable JSON object with planet/moons/habitable on all 2 attempts",
+      "value": 2.0,
+      "unit": "good attempts",
+      "provenance": "measured",
+      "figures": {
+        "attempts": 2,
+        "good": 2,
+        "fenced": 0,
+        "unparseable": 0
+      },
+      "notes": [],
+      "samples": [
+        {
+          "attempt": 1,
+          "parsed": true,
+          "fenced": false,
+          "fields_ok": 3,
+          "answer": "{\n  \"planet\": \"Mars\",\n  \"moons\": 2,\n  \"habitable\": false\n}"
+        },
+        {
+          "attempt": 2,
+          "parsed": true,
+          "fenced": false,
+          "fields_ok": 3,
+          "answer": "{\n  \"planet\": \"Mars\",\n  \"moons\": 2,\n  \"habitable\": false\n}"
+        }
+      ],
+      "elapsed_s": 0.32
+    }
+  ]
+}

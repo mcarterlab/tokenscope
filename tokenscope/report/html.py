@@ -31,7 +31,7 @@ PROVENANCE_HELP = {
 CSS = """
 :root {
   --bg: #0d1117; --panel: #161b22; --panel-2: #1c2129; --line: #2a3140;
-  --ink: #e6edf3; --muted: #8b949e; --dim: #6e7681;
+  --ink: #e6edf3; --muted: #a9b4c0; --dim: #8b949e;
   --pass: #3fb950; --fail: #f85149; --unknown: #d29922; --accent: #58a6ff;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }

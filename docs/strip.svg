@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="326" viewBox="0 0 940 326" role="img" aria-label="tokenscope verdict: trusted">
+<title>tokenscope: qwen2.5-coder:3b measured against http://127.0.0.1:11434/v1</title>
+<style>text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}</style>
+<rect x="0.5" y="0.5" width="939" height="325" rx="12" fill="#0d1117" stroke="#2a3140"/>
+<rect x="0.5" y="0.5" width="939" height="325" rx="12" fill="none" stroke="#2a3140" stroke-width="1"/>
+<text x="26" y="34" class="mono" font-size="12" letter-spacing="1.6" fill="#6e7681">TOKENSCOPE</text>
+<text x="914" y="34" class="mono" font-size="12" letter-spacing="0.6" fill="#8b949e" text-anchor="end">qwen2.5-coder:3b</text>
+<text x="26" y="76" font-size="32" font-weight="600" fill="#3fb950" letter-spacing="-0.5">TRUSTED</text>
+<text x="26" y="103" font-size="13.5" fill="#8b949e">4 checks, 4 passed, 0 failed, 0 unmeasured - 2026-12-18 22:27:49</text>
+<line x1="26" y1="120" x2="914" y2="120" stroke="#2a3140"/>
+<circle cx="28" cy="135" r="3.5" fill="#3fb950"/>
+<text x="44" y="140" class="mono" font-size="13" fill="#e6edf3">throughput</text>
+<text x="158" y="140" font-size="13" fill="#8b949e">228.8 tokens/s median over 3 runs, 17 ms to first token</text>
+<text x="914" y="140" class="mono" font-size="12" letter-spacing="0.8" fill="#3fb950" text-anchor="end">PASS</text>
+<circle cx="28" cy="169" r="3.5" fill="#3fb950"/>
+<text x="44" y="174" class="mono" font-size="13" fill="#e6edf3">determinism</text>
+<text x="158" y="174" font-size="13" fill="#8b949e">4 of 4 runs byte-identical</text>
+<text x="914" y="174" class="mono" font-size="12" letter-spacing="0.8" fill="#3fb950" text-anchor="end">PASS</text>
+<circle cx="28" cy="203" r="3.5" fill="#3fb950"/>
+<text x="44" y="208" class="mono" font-size="13" fill="#e6edf3">context</text>
+<text x="158" y="208" font-size="13" fill="#8b949e">recalled the code at every size up to 8128 tokens (largest tested)</text>
+<text x="914" y="208" class="mono" font-size="12" letter-spacing="0.8" fill="#3fb950" text-anchor="end">PASS</text>
+<circle cx="28" cy="237" r="3.5" fill="#3fb950"/>
+<text x="44" y="242" class="mono" font-size="13" fill="#e6edf3">structure</text>
+<text x="158" y="242" font-size="13" fill="#8b949e">2 of 2 attempts a complete JSON object with the right types</text>
+<text x="914" y="242" class="mono" font-size="12" letter-spacing="0.8" fill="#3fb950" text-anchor="end">PASS</text>
+<line x1="26" y1="280" x2="914" y2="280" stroke="#2a3140"/>
+<text x="26" y="300" class="mono" font-size="11" fill="#6e7681">http://127.0.0.1:11434/v1</text>
+<text x="914" y="300" class="mono" font-size="11" fill="#6e7681" text-anchor="end">tokenscope 0.1.0</text>
+</svg>

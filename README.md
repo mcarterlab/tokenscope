@@ -33,6 +33,13 @@ every time, and does it still do it when the prompt gets long?** So every check
 here is a question with a bar attached, and the run ends in one of three
 verdicts: *trusted*, *not trusted*, or *cannot say*.
 
+![a real run, drawn from its own JSON](docs/strip.svg)
+
+*That strip is not a screenshot. `tools/make_strip.py` draws it from
+`docs/example-report.json`, the report a real run wrote, and a gate in CI
+regenerates it byte for byte - an image in a README is a claim about a run, so it
+gets the same treatment as every other claim here.*
+
 There are no runtime dependencies. It is the standard library and an HTTP
 socket - no `requests`, no `numpy`, no plotting stack. It runs on a laptop with
 Ollama, on a server running vLLM, or against a hosted endpoint, without an
@@ -182,8 +189,10 @@ and the README names every check and every exit code.
       cli.py             arguments, progress on stderr, report on stdout
     tests/               the suite, driven by a fake model over a real socket
     tools/check.py       the gates
+    tools/make_strip.py  draws docs/strip.svg from the committed report
     docs/example-output.txt    a captured run, as it printed
     docs/example-report.html   the page that run wrote
+    docs/example-report.json   the same run as data, and the source of the strip
 
 ## Licence
 

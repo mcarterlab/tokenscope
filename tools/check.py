@@ -173,6 +173,24 @@ def _html():
             fail("the JSON and the page disagree about %s" % result.name)
 
 
+@gate("docs: the strip is generated from the committed report")
+def _strip():
+    report_path = os.path.join(ROOT, "docs", "example-report.json")
+    svg_path = os.path.join(ROOT, "docs", "strip.svg")
+    for path in (report_path, svg_path):
+        if not os.path.exists(path):
+            fail("%s is missing" % os.path.basename(path))
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import make_strip  # the same code that drew the committed file
+    with open(report_path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    expected = make_strip.render(payload)
+    with open(svg_path, encoding="utf-8") as fh:
+        committed = fh.read()
+    if committed != expected:
+        fail("docs/strip.svg is not what the committed report draws - regenerate it")
+
+
 @gate("docs: the README names every check and every exit code")
 def _docs():
     text = read("README.md")

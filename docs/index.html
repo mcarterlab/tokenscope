@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tokenscope - measure a model, then decide</title>
+<meta name="description" content="tokenscope asks a model four questions with a bar attached, and prints a verdict you can act on. One self-contained Python package, no dependencies.">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#2a3140;
+    --ink:#e6edf3; --muted:#a9b4c0; --dim:#8b949e;
+    --pass:#3fb950; --accent:#58a6ff;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent); text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:940px;margin:0 auto;padding:56px 20px 72px}
+  .brand{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+  h1{font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.02em;margin:14px 0 12px;font-weight:650}
+  h1 em{font-style:normal;color:var(--pass)}
+  .lede{font-size:18px;color:var(--muted);max-width:62ch;margin:0 0 32px}
+  .shot{margin:0 0 8px}
+  .shot img{width:100%;height:auto;display:block;border-radius:12px}
+  .caption{font-size:13px;color:var(--dim);margin:10px 0 40px}
+  .caption a{color:var(--muted)}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 40px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .card h2{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-weight:500}
+  .card p{margin:0;font-size:14.5px;color:#c9d1d9}
+  .card p + p{margin-top:8px}
+  .card code{font-family:var(--mono);font-size:13px;color:var(--ink)}
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
+      font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--ink);margin:0 0 40px;
+      white-space:pre;overflow-x:auto}
+  pre::-webkit-scrollbar,.shot::-webkit-scrollbar{height:6px}
+  pre::-webkit-scrollbar-thumb,.shot::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+  pre::-webkit-scrollbar-track,.shot::-webkit-scrollbar-track{background:transparent}
+  pre .c{color:var(--dim)}
+  .cta{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);
+       background:var(--panel);padding:12px 20px;border-radius:999px;font-size:15px;color:var(--ink)}
+  .cta:hover{border-color:var(--accent);text-decoration:none}
+  .cta b{color:var(--accent);font-weight:600}
+  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);
+         font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
+  @media (max-width:720px){
+    .wrap{padding:36px 16px 56px}
+    .row{grid-template-columns:1fr}
+    pre{font-size:11.5px}
+    /* the card is a 940px object; let it scroll rather than shrink its text to 6px */
+    .shot{overflow-x:auto;border-radius:12px}
+    .shot img{min-width:620px}
+    .caption{font-size:12.5px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand">tokenscope</div>
+  <h1>Measure the model. Then <em>decide</em> whether to trust it.</h1>
+  <p class="lede">
+    Every check is a question with a bar attached - how fast it generates, whether
+    the same request gives the same answer, whether it still finds a fact in a long
+    prompt, whether the JSON parses every time. The run ends in a verdict, not a
+    table of numbers: trusted, not trusted, or cannot say.
+  </p>
+
+  <figure class="shot">
+    <img src="strip.svg" width="940" height="326"
+         alt="A tokenscope verdict: TRUSTED, four checks passed. throughput 228.8 tokens/s median over 3 runs, 17 ms to first token; determinism 4 of 4 runs byte-identical; context recalled the code at every size up to 8128 tokens; structure 2 of 2 attempts a complete JSON object with the right types.">
+  </figure>
+  <p class="caption">
+    A real run of <code>qwen2.5-coder:3b</code> on a laptop, drawn from
+    <a href="https://github.com/mcarterlab/tokenscope/blob/main/docs/example-report.json">its own JSON</a>
+    by the tool in the repository.
+  </p>
+
+  <pre><span class="c"># with Ollama running, nothing else installed</span>
+git clone https://github.com/mcarterlab/tokenscope
+cd tokenscope &amp;&amp; pip install .
+tokenscope --model qwen2.5-coder:3b --json report.json --html report.html</pre>
+
+  <div class="row">
+    <div class="card">
+      <h2>The four questions</h2>
+      <p><code>throughput</code> tokens per second and time to first token, with the cold start reported separately.</p>
+      <p><code>determinism</code> the same prompt, temperature 0, byte-compared across runs.</p>
+      <p><code>context</code> a code buried at 40% depth, sizes walked up to the cliff.</p>
+      <p><code>structure</code> JSON with the right types, on every attempt.</p>
+    </div>
+    <div class="card">
+      <h2>One exit code</h2>
+      <p><code>0</code> trusted &middot; <code>1</code> a bar was missed &middot; <code>2</code> something could not be measured.</p>
+      <p>"The endpoint never answered" and "the model is slow" are different facts, so a pipeline does not have to guess which one it got.</p>
+    </div>
+    <div class="card">
+      <h2>Where each number came from</h2>
+      <p><b>measured</b> the server said so, or a clock did.</p>
+      <p><b>derived</b> tokenscope counted the stream itself.</p>
+      <p><b>mixed</b> part measured, part estimated - the notes say which.</p>
+      <p><b>unmeasured</b> the check could not establish the fact at all, and says so instead of printing a zero.</p>
+    </div>
+  </div>
+
+  <a class="cta" href="example-report.html">
+    <b>&rarr;</b> Read the whole report from that run
+  </a>
+
+  <footer>
+    <span>tokenscope 0.1.0 &middot; MIT &middot; Python 3.10+, no dependencies</span>
+    <span><a href="https://github.com/mcarterlab/tokenscope">github.com/mcarterlab/tokenscope</a></span>
+  </footer>
+
+</div>
+</body>
+</html>
