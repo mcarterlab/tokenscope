@@ -3,117 +3,223 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>tokenscope - measure a model, then decide</title>
-<meta name="description" content="tokenscope asks a model four questions with a bar attached, and prints a verdict you can act on. One self-contained Python package, no dependencies.">
+<title>tokenscope — a measurement sheet for a model</title>
+<meta name="description" content="Four questions with a bar attached: throughput, determinism, usable context, machine-readable output. One Python package, no dependencies, and a verdict rather than a table of numbers.">
 <style>
   :root{
-    --bg:#0d1117; --panel:#161b22; --panel2:#1c2129; --line:#2a3140;
-    --ink:#e6edf3; --muted:#a9b4c0; --dim:#8b949e;
-    --pass:#3fb950; --accent:#58a6ff;
+    --paper:#f5f1e6;
+    --paper-2:#efe9da;
+    --ink:#191713;
+    --ink-2:#453f36;
+    --muted:#79705f;
+    --rule:#d6cdb8;
+    --rule-strong:#b9ad93;
+    --rust:#a5411f;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
     --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
   }
   *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
   body{
-    margin:0; background:var(--bg); color:var(--ink);
-    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    -webkit-font-smoothing:antialiased;
+    margin:0;background:var(--paper);color:var(--ink);
+    font:16px/1.6 var(--serif);
+    background-image:linear-gradient(90deg,rgba(0,0,0,.025) 1px,transparent 1px);
+    background-size:56px 56px;
   }
-  a{color:var(--accent); text-decoration:none}
-  a:hover{text-decoration:underline}
-  .wrap{max-width:940px;margin:0 auto;padding:56px 20px 72px}
-  .brand{font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
-  h1{font-size:clamp(30px,5vw,44px);line-height:1.1;letter-spacing:-.02em;margin:14px 0 12px;font-weight:650}
-  h1 em{font-style:normal;color:var(--pass)}
-  .lede{font-size:18px;color:var(--muted);max-width:62ch;margin:0 0 32px}
-  .shot{margin:0 0 8px}
-  .shot img{width:100%;height:auto;display:block;border-radius:12px}
-  .caption{font-size:13px;color:var(--dim);margin:10px 0 40px}
-  .caption a{color:var(--muted)}
-  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:0 0 40px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
-  .card h2{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:0 0 10px;font-weight:500}
-  .card p{margin:0;font-size:14.5px;color:#c9d1d9}
-  .card p + p{margin-top:8px}
-  .card code{font-family:var(--mono);font-size:13px;color:var(--ink)}
-  pre{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px 18px;
-      font-family:var(--mono);font-size:13px;line-height:1.7;color:var(--ink);margin:0 0 40px;
-      white-space:pre;overflow-x:auto}
-  pre::-webkit-scrollbar,.shot::-webkit-scrollbar{height:6px}
-  pre::-webkit-scrollbar-thumb,.shot::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
-  pre::-webkit-scrollbar-track,.shot::-webkit-scrollbar-track{background:transparent}
-  pre .c{color:var(--dim)}
-  .cta{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line);
-       background:var(--panel);padding:12px 20px;border-radius:999px;font-size:15px;color:var(--ink)}
-  .cta:hover{border-color:var(--accent);text-decoration:none}
-  .cta b{color:var(--accent);font-weight:600}
-  footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);
-         font-size:13px;color:var(--dim);display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between}
-  @media (max-width:720px){
-    .wrap{padding:36px 16px 56px}
-    .row{grid-template-columns:1fr}
-    pre{font-size:11.5px}
-    /* the card is a 940px object; let it scroll rather than shrink its text to 6px */
-    .shot{overflow-x:auto;border-radius:12px}
-    .shot img{min-width:620px}
-    .caption{font-size:12.5px}
+  a{color:var(--rust);text-underline-offset:3px}
+  a:hover{text-decoration-thickness:2px}
+  .sheet{max-width:1000px;margin:0 auto;padding:26px 26px 70px}
+
+  /* masthead */
+  .masthead{display:flex;justify-content:space-between;align-items:baseline;
+    gap:16px;border-bottom:1.5px solid var(--ink);padding-bottom:8px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase}
+  .masthead .r{color:var(--muted);letter-spacing:.12em}
+
+  /* headline */
+  .head{display:grid;grid-template-columns:1fr 250px;gap:40px;
+    padding:38px 0 30px;border-bottom:1px solid var(--rule)}
+  h1{font-size:clamp(38px,5.6vw,62px);line-height:1.03;letter-spacing:-.02em;
+    font-weight:600;margin:0 0 20px}
+  h1 em{font-style:italic;color:var(--rust)}
+  .lede{margin:0;color:var(--ink-2);font-size:17px;max-width:44ch}
+  .note{font-family:var(--mono);font-size:11.5px;line-height:1.9;color:var(--muted);
+    border-left:1px solid var(--rule);padding-left:16px;margin:4px 0 0}
+  .note b{color:var(--ink-2);font-weight:500;letter-spacing:.06em}
+
+  /* specimen */
+  .specimen{margin:30px 0 0}
+  .specimen .frame{border:1px solid #a89b80;padding:9px;background:var(--paper-2);
+    border-radius:15px;box-shadow:0 1px 0 var(--rule-strong)}
+  .specimen img{display:block;width:100%;height:auto;border-radius:7px}
+  .plate{display:flex;justify-content:space-between;gap:14px;margin-top:9px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--muted);
+    text-transform:uppercase}
+  .plate .cap{text-transform:none;letter-spacing:0;font-family:var(--serif);font-size:13px}
+
+  /* sections */
+  section{margin-top:46px}
+  h2{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;
+    font-weight:500;color:var(--muted);margin:0 0 12px;
+    display:flex;align-items:center;gap:12px}
+  h2::after{content:"";flex:1;height:1px;background:var(--rule)}
+
+  table{width:100%;border-collapse:collapse;font-size:15.5px}
+  th{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);font-weight:500;text-align:left;padding:0 18px 7px 0;
+    border-bottom:1px solid var(--rule-strong)}
+  td{padding:11px 18px 11px 0;border-bottom:1px solid var(--rule);vertical-align:top;
+    color:var(--ink-2)}
+  td:first-child{font-family:var(--mono);font-size:13.5px;color:var(--ink);
+    white-space:nowrap;width:126px}
+  td.bar{font-family:var(--mono);font-size:12px;color:var(--muted);width:178px;
+    line-height:1.5}
+  th:last-child,td:last-child{padding-right:0}
+
+  .codes{width:auto;min-width:min(100%,430px)}
+  .codes td:first-child{font-size:20px;font-weight:600;width:64px}
+  .codes td:last-child{font-family:var(--serif);font-size:15.5px}
+
+  .footnote{margin:34px 0 0;font-size:14px;color:var(--muted);line-height:1.7;
+    border-top:1px solid var(--rule);padding-top:16px}
+  .footnote b{color:var(--ink-2);font-weight:600}
+  sup{font-family:var(--mono);font-size:10px;color:var(--rust)}
+
+  pre{margin:0;background:var(--paper-2);border:1px dashed var(--rule-strong);
+    padding:16px 18px;font-family:var(--mono);font-size:12.5px;line-height:1.85;
+    color:var(--ink);overflow-x:auto;white-space:pre}
+  pre .c{color:var(--muted)}
+
+  .go{display:inline-block;margin-top:18px;font-family:var(--mono);font-size:12px;
+    letter-spacing:.1em;text-transform:uppercase;border-bottom:1.5px solid var(--rust);
+    padding-bottom:3px}
+
+  footer{margin-top:56px;border-top:1.5px solid var(--ink);padding-top:12px;
+    display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted)}
+
+  @media (max-width:760px){
+    .sheet{padding:18px 16px 48px}
+    .head{grid-template-columns:1fr;gap:22px;padding:26px 0 22px}
+    .lede{max-width:none}
+    .note{border-left:0;border-top:1px solid var(--rule);padding:12px 0 0}
+    table{font-size:14.5px}
+    thead{display:none}
+    tr{display:grid;grid-template-columns:1fr;gap:2px;padding:12px 0;
+      border-bottom:1px solid var(--rule)}
+    td{border:0;padding:0}
+    td.bar{color:var(--rust)}
+    .codes tr{grid-template-columns:52px 1fr;align-items:baseline}
+    .codes td{border:0}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="sheet">
 
-  <div class="brand">tokenscope</div>
-  <h1>Measure the model. Then <em>decide</em> whether to trust it.</h1>
-  <p class="lede">
-    Every check is a question with a bar attached - how fast it generates, whether
-    the same request gives the same answer, whether it still finds a fact in a long
-    prompt, whether the JSON parses every time. The run ends in a verdict, not a
-    table of numbers: trusted, not trusted, or cannot say.
-  </p>
+  <div class="masthead">
+    <span>tokenscope</span>
+    <span class="r">measurement sheet &middot; no. 001 &middot; mit</span>
+  </div>
 
-  <figure class="shot">
-    <img src="strip.svg" width="940" height="326"
-         alt="A tokenscope verdict: TRUSTED, four checks passed. throughput 228.8 tokens/s median over 3 runs, 17 ms to first token; determinism 4 of 4 runs byte-identical; context recalled the code at every size up to 8128 tokens; structure 2 of 2 attempts a complete JSON object with the right types.">
-  </figure>
-  <p class="caption">
-    A real run of <code>qwen2.5-coder:3b</code> on a laptop, drawn from
-    <a href="https://github.com/mcarterlab/tokenscope/blob/main/docs/example-report.json">its own JSON</a>
-    by the tool in the repository.
-  </p>
-
-  <pre><span class="c"># with Ollama running, nothing else installed</span>
-git clone https://github.com/mcarterlab/tokenscope
-cd tokenscope &amp;&amp; pip install .
-tokenscope --model qwen2.5-coder:3b --json report.json --html report.html</pre>
-
-  <div class="row">
-    <div class="card">
-      <h2>The four questions</h2>
-      <p><code>throughput</code> tokens per second and time to first token, with the cold start reported separately.</p>
-      <p><code>determinism</code> the same prompt, temperature 0, byte-compared across runs.</p>
-      <p><code>context</code> a code buried at 40% depth, sizes walked up to the cliff.</p>
-      <p><code>structure</code> JSON with the right types, on every attempt.</p>
+  <div class="head">
+    <div>
+      <h1>Is the model fit<br>for <em>this</em> job?</h1>
+      <p class="lede">Four questions, each with a bar attached. The run ends in a
+      verdict &mdash; trusted, not trusted, or cannot say &mdash; not a table
+      someone has to interpret.</p>
     </div>
-    <div class="card">
-      <h2>One exit code</h2>
-      <p><code>0</code> trusted &middot; <code>1</code> a bar was missed &middot; <code>2</code> something could not be measured.</p>
-      <p>"The endpoint never answered" and "the model is slow" are different facts, so a pipeline does not have to guess which one it got.</p>
+    <p class="note">
+      <b>TAKES</b> &nbsp;any /v1/chat/completions endpoint<br>
+      <b>SIZE</b> &nbsp;&nbsp;no runtime dependencies<br>
+      <b>RUNS</b> &nbsp;&nbsp;python 3.10 and newer<br>
+      <b>CHECKS</b> &nbsp;four, or any subset<br>
+      <b>OUTPUT</b> &nbsp;console, json, one-file html<br>
+      <b>EXITS</b> &nbsp;0 / 1 / 2 / 64
+    </p>
+  </div>
+
+  <div class="specimen">
+    <div class="frame">
+      <img src="strip.svg" width="940" height="326"
+           alt="A tokenscope verdict sheet: TRUSTED, four checks passed — throughput 228.8 tokens/s median over 3 runs, determinism 4 of 4 runs byte-identical, context recalled the code at every size up to 8128 tokens, structure 2 of 2 attempts a complete JSON object.">
     </div>
-    <div class="card">
-      <h2>Where each number came from</h2>
-      <p><b>measured</b> the server said so, or a clock did.</p>
-      <p><b>derived</b> tokenscope counted the stream itself.</p>
-      <p><b>mixed</b> part measured, part estimated - the notes say which.</p>
-      <p><b>unmeasured</b> the check could not establish the fact at all, and says so instead of printing a zero.</p>
+    <div class="plate">
+      <span class="cap">Specimen 001 &mdash; <code>qwen2.5-coder:3b</code> on a laptop, 18 December 2026. Drawn from the run's own JSON by the tool itself.</span>
+      <span>940&times;326</span>
     </div>
   </div>
 
-  <a class="cta" href="example-report.html">
-    <b>&rarr;</b> Read the whole report from that run
-  </a>
+  <section>
+    <h2>What it asks</h2>
+    <table>
+      <thead>
+        <tr><th>check</th><th>the question</th><th>the bar</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>throughput</td>
+          <td>How fast does it generate, and how long does a user stare at nothing
+              before the first word?</td>
+          <td class="bar">&ge; 20 tok/s<br>&le; 2000 ms to first</td>
+        </tr>
+        <tr>
+          <td>determinism</td>
+          <td>The same request, temperature 0, a fixed seed: is the answer the same
+              every time?</td>
+          <td class="bar">1 distinct answer<br>across N runs</td>
+        </tr>
+        <tr>
+          <td>context</td>
+          <td>A code buried at 40% depth in a long document. Does it still find it
+              when the prompt grows?</td>
+          <td class="bar">&ge; 2048 usable<br>tokens</td>
+        </tr>
+        <tr>
+          <td>structure</td>
+          <td>Will it give you JSON you can parse &mdash; on every attempt, not on
+              average?</td>
+          <td class="bar">every attempt<br>parses, types correct</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>What it hands back</h2>
+    <table class="codes">
+      <tbody>
+        <tr><td>0</td><td>every check met its bar &mdash; <b>trusted</b></td></tr>
+        <tr><td>1</td><td>at least one check missed its bar &mdash; <b>not trusted</b></td></tr>
+        <tr><td>2</td><td>nothing failed, something could not be measured &mdash;
+            <b>cannot say</b></td></tr>
+        <tr><td>64</td><td>the command line itself was wrong</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote">
+      Exit <b>2</b> exists because &ldquo;the endpoint never answered&rdquo; is not the
+      same fact as &ldquo;the model is slow&rdquo;, and a pipeline should not have to
+      guess which one it got.<sup>1</sup>
+      <br><sup>1</sup> Every number in a report also carries its provenance:
+      <b>measured</b> (the server said so, or a clock did), <b>derived</b> (tokenscope
+      counted the stream), <b>mixed</b> (the notes say which half is which), or
+      <b>unmeasured</b> &mdash; which is printed instead of a zero.
+    </p>
+  </section>
+
+  <section>
+    <h2>How to run it</h2>
+<pre><span class="c"># with a local endpoint up, nothing else installed</span>
+git clone https://github.com/mcarterlab/tokenscope
+cd tokenscope &amp;&amp; pip install .
+tokenscope --model qwen2.5-coder:3b \
+           --json report.json --html report.html</pre>
+    <a class="go" href="example-report.html">Read the full report &rarr;</a>
+  </section>
 
   <footer>
-    <span>tokenscope 0.1.0 &middot; MIT &middot; Python 3.10+, no dependencies</span>
+    <span>tokenscope 0.1.0 &middot; python 3.10+ &middot; no dependencies</span>
     <span><a href="https://github.com/mcarterlab/tokenscope">github.com/mcarterlab/tokenscope</a></span>
   </footer>
 
