@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yml text working-tree-encoding=UTF-8
+*.svg text eol=lf
+*.png binary
+*.gif binary
