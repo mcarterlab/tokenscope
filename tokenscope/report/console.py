@@ -104,8 +104,10 @@ def check_block(result):
 
 def footer(report):
     counts = report.counts
-    summary = "%d checks: %d passed, %d failed, %d unmeasured" % (
-        len(report.results), counts["pass"], counts["fail"], counts["unmeasured"])
+    total = len(report.results)
+    summary = "%d %s: %d passed, %d failed, %d unmeasured" % (
+        total, "check" if total == 1 else "checks",
+        counts["pass"], counts["fail"], counts["unmeasured"])
     if report.verdict == "trusted":
         line = "VERDICT: TRUSTED for this role - every check met its bar (exit %d)" % (
             report.exit_code)
