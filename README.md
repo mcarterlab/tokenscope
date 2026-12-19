@@ -47,6 +47,9 @@ With [Ollama](https://ollama.com) (no account, runs on your machine):
     cd tokenscope && pip install .        # or: uv tool install .
     tokenscope --model qwen2.5-coder:3b
 
+Requires Python 3.10 or newer, and nothing else: no runtime dependencies,
+so there is no install step that can fail on a missing wheel.
+
 It is not on PyPI yet, deliberately: a package that ships before its install
 steps are proven is a broken install for everyone who tries it first.
 
