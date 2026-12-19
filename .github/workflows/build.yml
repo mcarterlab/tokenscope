@@ -1,0 +1,39 @@
+name: build
+
+# A wheel and an sdist, on demand, checked by the same gates CI runs.
+#
+# This is deliberately NOT a publisher. Publishing needs a PyPI distribution name
+# that nobody else holds, and `tokenscope` on PyPI is another active project
+# (TokenScope, by Carlos Gaete) which ships both a `tokenscope` module and a
+# `tokenscope` command. Renaming the tool to win the index is not worth the
+# install friction it would save, so the install path is git:
+#
+#     uv tool install git+https://github.com/mcarterlab/tokenscope
+#     uvx --from git+https://github.com/mcarterlab/tokenscope tokenscope --model ...
+#
+# If that ever changes, this job is the half of a release that is already proven.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: gates, including a built wheel
+        run: python tools/check.py --full
+      - name: sdist and wheel
+        run: |
+          python -m pip install --upgrade build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tokenscope-dist
+          path: dist/

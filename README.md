@@ -61,8 +61,9 @@ With [Ollama](https://ollama.com) (no account, runs on your machine):
 Requires Python 3.10 or newer, and nothing else: no runtime dependencies,
 so there is no install step that can fail on a missing wheel.
 
-It is not on PyPI yet, deliberately: a package that ships before its install
-steps are proven is a broken install for everyone who tries it first.
+There is no `pip install tokenscope`: that name on PyPI belongs to another active
+project, and a package under it would fight that one for files. See
+[Installing without an index](#installing-without-an-index) for the one-liner.
 
 Against anything else that speaks `/v1/chat/completions`:
 
@@ -232,24 +233,28 @@ and the README names every check and every exit code.
     docs/example-report.html   the page that run wrote
     docs/example-report.json   the same run as data, and the source of the strip
 
-## Publishing
+## Installing without an index
 
-The package is not on PyPI yet, on purpose: a package that ships before its install
-steps are proven is a broken install for everyone who tries it first. The release path
-is already committed and gated:
+There is no `pip install tokenscope` and there will not be one. `tokenscope` on PyPI
+is TokenScope by Carlos Gaete - an active project that ships both a `tokenscope`
+module and a `tokenscope` command. A package under that name would overwrite the
+other's files on any machine that had both, so PyPI correctly refuses it, and
+renaming the tool to win the index is not worth the friction it would save.
 
-* `.github/workflows/release.yml` runs on a `v*` tag, refuses to publish unless the tag
-  matches `pyproject.toml`, re-runs the gates with a built wheel, and then publishes with
-  **OIDC trusted publishing** - no API token in the repository or its secrets.
-* a gate fails if that workflow ever grows a stored token.
+Install from the repository instead; it is one command and needs no clone:
 
-What is left is the operator's, once, on PyPI:
+    uv tool install git+https://github.com/mcarterlab/tokenscope
 
-1. create the project (or a pending publisher) for `tokenscope`, owner `mcarterlab`,
-   repository `tokenscope`, workflow `release.yml`, environment `pypi`;
-2. `git tag v0.1.0 && git push origin v0.1.0`.
+or run it once without installing anything:
 
-After that, `uvx tokenscope` and `pipx run tokenscope` work with no clone at all.
+    uvx --from git+https://github.com/mcarterlab/tokenscope tokenscope --model qwen2.5-coder:3b
+
+or with pipx:
+
+    pipx install git+https://github.com/mcarterlab/tokenscope
+
+A wheel and an sdist build on demand (Actions -> build -> run workflow), and the
+gates check the artifact, so the day a name is free the release is an hour's work.
 
 ## Licence
 
