@@ -48,6 +48,27 @@ class ConsoleTest(unittest.TestCase):
         for line in self.render().splitlines():
             self.assertLessEqual(len(line), 78, "over-wide line: %r" % line)
 
+    def test_the_headline_starts_where_its_wrapped_lines_continue(self):
+        text = self.render()
+        for line in text.splitlines():
+            if "tokens/s median" in line:
+                self.assertEqual(len(line) - len(line.lstrip()), 2)
+                column = line.index("41.2 tokens")
+                break
+        else:
+            self.fail("no throughput headline in the render")
+        continuation = [l for l in text.splitlines()
+                        if l.startswith(" " * column) and l.strip() and
+                        len(l) - len(l.lstrip()) == column]
+        self.assertTrue(continuation, "no continuation line at column %d" % column)
+
+    def test_a_short_verdict_does_not_leave_a_hole_before_the_number(self):
+        text = self.render()
+        row = [line for line in text.splitlines() if "throughput" in line][0]
+        self.assertLessEqual(len(row.split("PASS")[1]) - len(
+            row.split("PASS")[1].lstrip()), 1,
+            "more than one space between the verdict and the number: %r" % row)
+
     def test_a_long_headline_wraps_rather_than_being_cut(self):
         text = self.render()
         self.assertIn("starts being a brochure", text)

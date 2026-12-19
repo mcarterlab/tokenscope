@@ -207,6 +207,38 @@ def _example_page():
              "run tools/render_docs.py")
 
 
+@gate("docs: the console example is what the committed report renders")
+def _example_console():
+    report_path = os.path.join(ROOT, "docs", "example-report.json")
+    text_path = os.path.join(ROOT, "docs", "example-output.txt")
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import render_docs
+    with open(report_path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    expected = render_docs.render_console(payload)
+    with open(text_path, encoding="utf-8") as fh:
+        committed = fh.read()
+    if committed != expected:
+        fail("docs/example-output.txt is not what the committed JSON renders - "
+             "run tools/render_docs.py --console")
+
+
+@gate("docs: the landing page links only to itself and the repo")
+def _landing():
+    text = read("docs", "index.html")
+    for expected in ("strip.svg", "example-report.html"):
+        if expected not in text:
+            fail("the landing page no longer links to %s" % expected)
+    if "<script" in text.lower():
+        fail("the landing page loads a script; it is a printed sheet, not an app")
+    urls = re.findall(r"https?://[^\s\"'<>]+", text)
+    allowed = {"https://github.com/mcarterlab/tokenscope",
+               "http://www.w3.org/2000/svg"}
+    for url in urls:
+        if url not in allowed:
+            fail("the landing page points at %s" % url)
+
+
 @gate("docs: the README names every check and every exit code")
 def _docs():
     text = read("README.md")

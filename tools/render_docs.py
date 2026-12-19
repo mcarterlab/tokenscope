@@ -25,17 +25,38 @@ def render(payload):
     return html.render(RunReport.from_dict(payload))
 
 
+def render_console(payload):
+    """The console text for a stored report; wall time comes from its timestamps."""
+    import datetime
+
+    from tokenscope.report import console
+
+    report = RunReport.from_dict(payload)
+    elapsed = None
+    try:
+        elapsed = (datetime.datetime.fromisoformat(report.finished_at)
+                   - datetime.datetime.fromisoformat(report.started_at)).total_seconds()
+    except ValueError:
+        pass
+    return console.render(report, elapsed_s=elapsed)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         description="Re-render the committed example page from the committed report.")
     parser.add_argument("report", help="the report JSON to read")
     parser.add_argument("output", help="where to write the HTML")
+    parser.add_argument("--console", metavar="PATH",
+                        help="also write the console report as text")
     args = parser.parse_args(argv)
 
     with open(args.report, encoding="utf-8") as fh:
         payload = json.load(fh)
     with open(args.output, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(render(payload))
+    if args.console:
+        with open(args.console, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(render_console(payload))
     return 0
 
 

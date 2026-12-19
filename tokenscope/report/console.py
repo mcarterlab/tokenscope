@@ -76,14 +76,16 @@ def header(report, elapsed_s=None):
     return lines
 
 
-HEAD = 26  # column where the headline and every detail line starts
+HEAD = 27  # column where the headline and every detail line starts
 
 
 def check_block(result):
     lines = [""]
     head = _wrap(result.headline, HEAD)
     first = head[0][HEAD:] if head else ""
-    lines.append("  %-*s %-*s %s" % (
+    # The verdict is right-aligned inside its column: left-aligned, a four-letter
+    # PASS leaves eight columns of dead space before the number a reader came for.
+    lines.append("  %-*s %*s %s" % (
         NAME_WIDTH, result.name, VERDICT_WIDTH, result.verdict.upper(), first))
     lines.extend(head[1:])
     lines.extend(_wrap("bar: " + result.gate, HEAD))
