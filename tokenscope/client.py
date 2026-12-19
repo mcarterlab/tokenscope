@@ -63,13 +63,15 @@ class Completion(object):
     __slots__ = (
         "text", "model", "usage", "ttft_s", "wall_s", "gen_s", "chunk_count",
         "completion_tokens", "token_provenance", "finish_reason", "streamed",
-        "request_id", "terminated",
+        "request_id", "terminated", "reasoning_deltas", "reasoning_chars",
+        "first_any_s", "reasoning_text",
     )
 
     def __init__(self, text, model=None, usage=None, ttft_s=None, wall_s=None,
                  gen_s=None, chunk_count=0, completion_tokens=None,
                  token_provenance=None, finish_reason=None, streamed=True,
-                 request_id=None, terminated=True):
+                 request_id=None, terminated=True, reasoning_deltas=0,
+                 reasoning_chars=0, first_any_s=None, reasoning_text=""):
         self.text = text
         self.model = model
         self.usage = usage or {}
@@ -86,6 +88,32 @@ class Completion(object):
         # finish_reason. A socket that just closes leaves this False, and a check
         # that needs a whole answer can refuse the sample instead of guessing.
         self.terminated = terminated
+        # Reasoning models stream a separate delta field before the answer. Those
+        # chunks are not the answer: they are counted here, kept out of `text`, and
+        # kept out of the rate (the server's own token count includes them).
+        self.reasoning_deltas = reasoning_deltas
+        self.reasoning_chars = reasoning_chars
+        self.reasoning_text = reasoning_text
+        self.first_any_s = first_any_s
+
+    @property
+    def rate_tokens(self):
+        """The token count a rate should be computed from.
+
+        When a model thinks out loud, the server's completion_tokens counts the
+        thinking, but those tokens were emitted BEFORE the window we timed, so
+        dividing them by the answer's duration inflates the rate. The counted
+        answer chunks are the honest numerator there.
+        """
+        if self.reasoning_deltas and self.chunk_count > 1:
+            return self.chunk_count
+        return self.completion_tokens
+
+    @property
+    def rate_provenance(self):
+        if self.reasoning_deltas and self.chunk_count > 1:
+            return PROVENANCE_COUNTED
+        return self.token_provenance
 
     @property
     def tokens_per_s(self):
@@ -94,9 +122,9 @@ class Completion(object):
         Both halves are real or the answer is None. A rate computed over the whole
         request would fold first-token latency into it and flatter the model.
         """
-        if not self.completion_tokens or not self.gen_s or self.gen_s <= 0:
+        if not self.rate_tokens or not self.gen_s or self.gen_s <= 0:
             return None
-        return self.completion_tokens / self.gen_s
+        return self.rate_tokens / self.gen_s
 
     def as_dict(self):
         return {
@@ -112,6 +140,10 @@ class Completion(object):
             "finish_reason": self.finish_reason,
             "usage": self.usage,
             "terminated": self.terminated,
+            "reasoning_deltas": self.reasoning_deltas,
+            "reasoning_chars": self.reasoning_chars,
+            "first_any_s": self.first_any_s,
+            "rate_provenance": self.rate_provenance,
         }
 
     def __repr__(self):
@@ -220,7 +252,11 @@ class Client(object):
         model = None
         finish_reason = None
         chunk_count = 0
+        reasoning_deltas = 0
+        reasoning_chars = 0
+        reasoning_parts = []
         first_at = None
+        first_any_at = None
         last_at = None
         done = False
         try:
@@ -256,9 +292,22 @@ class Client(object):
                 if choice.get("finish_reason"):
                     finish_reason = choice["finish_reason"]
                 delta = choice.get("delta") or {}
+                # DeepSeek and vLLM style: a separate field. Ollama and llama.cpp put
+                # thinking inside `content`, which this client deliberately does not
+                # try to parse - see the README on reasoning models.
+                thinking = delta.get("reasoning_content") or delta.get("reasoning")
+                if isinstance(thinking, str) and thinking:
+                    now = time.perf_counter()
+                    if first_any_at is None:
+                        first_any_at = now
+                    reasoning_deltas += 1
+                    reasoning_chars += len(thinking)
+                    reasoning_parts.append(thinking)
                 piece = delta.get("content")
                 if piece:
                     now = time.perf_counter()
+                    if first_any_at is None:
+                        first_any_at = now
                     if first_at is None:
                         first_at = now
                     last_at = now
@@ -309,6 +358,10 @@ class Client(object):
             streamed=True,
             request_id=request_id,
             terminated=terminated,
+            reasoning_deltas=reasoning_deltas,
+            reasoning_chars=reasoning_chars,
+            reasoning_text="".join(reasoning_parts),
+            first_any_s=(first_any_at - started) if first_any_at is not None else None,
         )
 
     def _read_body(self, response, started):
@@ -351,4 +404,5 @@ class Client(object):
             finish_reason=choice.get("finish_reason"),
             streamed=False,
             request_id=request_id,
+            terminated=bool(choice.get("finish_reason")),
         )

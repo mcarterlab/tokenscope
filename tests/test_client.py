@@ -117,6 +117,31 @@ class BrokenStreamTest(ServerCase):
         self.assertFalse(done.terminated)
 
 
+class ReasoningTest(ServerCase):
+    """A thinking model must not leak its thoughts into the answer or the rate."""
+
+    def test_reasoning_is_counted_but_kept_out_of_the_answer(self):
+        done = self.client("fake:reasoning").chat(MESSAGES)
+        self.assertEqual(done.text.strip(), ECHO_TEXT.strip())
+        self.assertNotIn("think", done.text.lower())
+        self.assertEqual(done.reasoning_deltas, 3)
+        self.assertGreater(done.reasoning_chars, 0)
+        self.assertIn("think", done.reasoning_text.lower())
+
+    def test_first_token_any_kind_precedes_the_first_answer_token(self):
+        done = self.client("fake:reasoning").chat(MESSAGES)
+        self.assertIsNotNone(done.first_any_s)
+        self.assertLessEqual(done.first_any_s, done.ttft_s)
+
+    def test_the_rate_uses_answer_chunks_not_the_inflated_server_count(self):
+        done = self.client("fake:reasoning").chat(MESSAGES)
+        self.assertEqual(done.rate_provenance, PROVENANCE_COUNTED)
+        self.assertEqual(done.rate_tokens, done.chunk_count)
+        self.assertGreater(done.completion_tokens, done.chunk_count)
+        self.assertAlmostEqual(done.tokens_per_s, done.chunk_count / done.gen_s, places=6)
+        self.assertLess(done.tokens_per_s, done.completion_tokens / done.gen_s)
+
+
 class FailureTest(ServerCase):
     def test_http_error_carries_status_and_body(self):
         with self.assertRaises(EndpointError) as caught:

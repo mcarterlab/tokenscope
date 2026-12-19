@@ -66,6 +66,11 @@ class SettingsTest(unittest.TestCase):
     def test_settings_serialise(self):
         self.assertEqual(Settings(reps=2).as_dict()["reps"], 2)
 
+    def test_one_structure_attempt_is_the_floor(self):
+        self.assertEqual(Settings(structure_runs=1).structure_runs, 1)
+        with self.assertRaises(ValueError):
+            Settings(structure_runs=0)
+
 
 class CheckCase(unittest.TestCase):
     @classmethod
@@ -124,6 +129,14 @@ class ThroughputCheckTest(CheckCase):
         self.assertGreater(result.figures["cold_start_ttft_ms"],
                           result.figures["worst_ttft_ms"] * 2)
 
+    def test_a_thinking_model_gets_a_note_about_what_the_rate_measures(self):
+        result = self.run_check(throughput_check.run, model="fake:reasoning",
+                                reps=1, min_tokens_per_s=1.0)
+        self.assertEqual(result.verdict, PASS, result.headline)
+        self.assertTrue(any("reasoning" in note for note in result.notes),
+                        result.notes)
+        self.assertEqual(result.provenance, "derived")
+
 
 class DeterminismCheckTest(CheckCase):
     def test_a_repeating_model_is_identical_every_run(self):
@@ -167,6 +180,15 @@ class ContextCheckTest(CheckCase):
 
 
 class StructureCheckTest(CheckCase):
+    def test_the_attempt_count_is_a_setting(self):
+        result = self.run_check(structure_check.run, model="fake:json", structure_runs=5)
+        self.assertEqual(result.verdict, PASS, result.headline)
+        self.assertEqual(len(result.samples), 5)
+        self.assertEqual(result.figures["attempts"], 5)
+
+    def test_a_small_sample_says_that_it_is_a_smoke_test(self):
+        result = self.run_check(structure_check.run, model="fake:json", structure_runs=2)
+        self.assertTrue(any("smoke test" in note for note in result.notes))
     def test_a_clean_json_answer_passes(self):
         result = self.run_check(structure_check.run, model="fake:json")
         self.assertEqual(result.verdict, PASS, result.headline)

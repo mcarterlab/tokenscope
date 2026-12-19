@@ -33,8 +33,10 @@ def _sample(ctx, rep):
         "tokens_per_s": round(done.tokens_per_s, 2) if done.tokens_per_s else None,
         "answer_tokens": done.completion_tokens,
         "wall_s": round(done.wall_s, 3),
-        "usage": done.token_provenance == "usage",
+        "usage": done.rate_provenance == "usage",
         "complete": done.terminated,
+        "reasoning": done.reasoning_deltas,
+        "first_any_ms": round(done.first_any_s * 1000, 1) if done.first_any_s is not None else None,
     }
 
 
@@ -99,6 +101,12 @@ def run(ctx):
             _fmt(median_rate), len(rates), round(worst_ttft * 1000))
 
     notes = []
+    reasoned = [s for s in counted if s["reasoning"]]
+    if reasoned:
+        notes.append("the model streamed reasoning before its answer in %d of %d runs; "
+                     "the rate counts answer tokens only, and first-token time is "
+                     "measured from the first answer token, not the first thought"
+                     % (len(reasoned), len(counted)))
     cold = warm["ttft_ms"]
     if cold is not None and worst_ttft is not None and cold > 2000 * worst_ttft:
         notes.append("the first request after idle waited %d ms for its first token, "

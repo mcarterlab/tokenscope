@@ -66,6 +66,9 @@ def build_parser():
                         help="comma-separated subset of: %s" % ", ".join(names()))
     parser.add_argument("--reps", type=int, help="timed runs for throughput")
     parser.add_argument("--determinism-runs", type=int, help="repeats for determinism")
+    parser.add_argument("--structure-runs", type=int,
+                        help="attempts for the JSON check (default 2; 10 to catch a "
+                             "one-in-ten miss)")
     parser.add_argument("--min-tokens-per-s", type=float, help="throughput floor")
     parser.add_argument("--max-ttft-ms", type=float, help="first-token ceiling, ms")
     parser.add_argument("--min-context", type=int, help="usable-context floor, tokens")
@@ -91,6 +94,8 @@ def settings_from(args):
         overrides["reps"] = args.reps
     if args.determinism_runs is not None:
         overrides["determinism_runs"] = args.determinism_runs
+    if args.structure_runs is not None:
+        overrides["structure_runs"] = args.structure_runs
     if args.min_tokens_per_s is not None:
         overrides["min_tokens_per_s"] = args.min_tokens_per_s
     if args.max_ttft_ms is not None:

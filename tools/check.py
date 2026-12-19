@@ -239,6 +239,17 @@ def _landing():
             fail("the landing page points at %s" % url)
 
 
+@gate("release: a tag publishes with trusted publishing, never a stored token")
+def _release():
+    text = read(".github", "workflows", "release.yml")
+    for expected in ("pypa/gh-action-pypi-publish", "id-token: write", "tags:"):
+        if expected not in text:
+            fail("the release workflow is missing %r" % expected)
+    for forbidden in ("password:", "PYPI_API_TOKEN", "PYPI_TOKEN", "api-token"):
+        if forbidden.lower() in text.lower():
+            fail("the release workflow carries %r; it must use OIDC" % forbidden)
+
+
 @gate("docs: the README names every check and every exit code")
 def _docs():
     text = read("README.md")

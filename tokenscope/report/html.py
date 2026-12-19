@@ -192,7 +192,8 @@ def _reproduce(report):
                  "--max-ttft-ms", "%g" % round(report.settings.max_ttft_s * 1000),
                  "--min-context", str(report.settings.min_context_tokens),
                  "--reps", str(report.settings.reps),
-                 "--determinism-runs", str(report.settings.determinism_runs)]
+                 "--determinism-runs", str(report.settings.determinism_runs),
+                 "--structure-runs", str(report.settings.structure_runs)]
     return " ".join(arguments)
 
 

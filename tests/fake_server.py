@@ -175,6 +175,16 @@ class _Handler(BaseHTTPRequestHandler):
         words = _words(text)
         if behaviour in ("truncate", "stall", "reset"):
             words = words[:3]
+        if behaviour == "reasoning":
+            for thought in ("Let me think about this. ", "Counting. ", "Checking. "):
+                self._write_event({
+                    "id": "chatcmpl-fake", "object": "chat.completion.chunk",
+                    "model": model,
+                    "choices": [{"index": 0, "delta": {"reasoning_content": thought},
+                                 "finish_reason": None}],
+                })
+                if self.server.chunk_delay:
+                    time.sleep(self.server.chunk_delay)
         for index, word in enumerate(words):
             self._write_event(self._chunk(model, word + " "))
             if behaviour == "stall" and index == 1:
@@ -190,13 +200,14 @@ class _Handler(BaseHTTPRequestHandler):
         self._write_event(self._chunk(model, "", finish="stop"))
         include_usage = (payload.get("stream_options") or {}).get("include_usage")
         if include_usage and behaviour != "nousage":
+            billed = len(words) + (3 if behaviour == "reasoning" else 0)
             self._write_event({
                 "id": "chatcmpl-fake",
                 "object": "chat.completion.chunk",
                 "model": model,
                 "choices": [],
-                "usage": {"prompt_tokens": 1, "completion_tokens": len(words),
-                          "total_tokens": 1 + len(words)},
+                "usage": {"prompt_tokens": 1, "completion_tokens": billed,
+                          "total_tokens": 1 + billed},
             })
         self.wfile.write(b"data: [DONE]\n\n")
         self.wfile.flush()

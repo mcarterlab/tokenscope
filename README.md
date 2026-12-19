@@ -83,7 +83,7 @@ Environment variables, if you would rather not repeat yourself:
 | **throughput** | How fast does it generate, and how long does a user wait for the first token? | A warm-up request, then N identical requests, streaming, timed around the first content chunk and the last. Median, min, max and spread are all reported. | >= 20 tokens/s, <= 2000 ms to first token |
 | **determinism** | Does the same request give the same answer? | The same prompt, temperature 0, a fixed seed, N times; answers are compared byte for byte, and where two diverge the character is shown. | one distinct answer across all runs |
 | **context** | Does it still find a fact buried in a long prompt? | A unique code is placed at 40% depth in a document, sizes walk up from 512 tokens, and the largest size it still recalls is the usable window. | >= 2048 tokens of usable context |
-| **structure** | Will it give you JSON you can parse - every time? | A small schema is requested twice; the answer is parsed and every field type-checked. A fenced answer counts, and is reported as fenced. | every attempt parses with the right types |
+| **structure** | Will it give you JSON you can parse - every time? | A small schema is requested N times (default 2, `--structure-runs` for more); the answer is parsed and every field type-checked. A fenced answer counts, and is reported as fenced. | every attempt parses with the right types |
 
 Run a subset with `--checks determinism,structure`; list them with
 `--list-checks`.
@@ -116,6 +116,36 @@ rather than quietly presenting an estimate as a measurement. A check that
 cannot measure anything returns `unmeasured` - never a zero, which would read as
 a failure the model did not commit.
 
+## Reasoning and thinking models
+
+Models that emit `reasoning_content` (DeepSeek-R1, vLLM's `--reasoning-parser`, many
+Qwen3 setups) are handled explicitly, because two of the four checks measure different
+things if the thinking is counted as the answer:
+
+* thinking deltas are **counted separately** (`reasoning_deltas`, `reasoning_chars`) and
+  never enter the answer text the checks read;
+* **first-token time is the first answer token**, not the first thought - that is the
+  number a user waiting for output actually experiences. The first token of any kind is
+  also recorded as `first_any_s`, and the throughput note says when they differ;
+* the **rate counts answer tokens**, not the server's `completion_tokens`: the server
+  bills the thinking too, but those tokens were emitted before the timed window, so
+  dividing them by the answer's duration inflates the number. When reasoning was
+  streamed, the rate is labelled `derived` and counted from streamed answer chunks.
+
+What it does **not** do: parse `thinking` out of the `content` field. Some stacks
+(llama.cpp, some Ollama templates) inline the model's reasoning into ordinary content
+either with or without a `thinking` flag:
+
+    <|channel>thought
+    We need to answer with only a JSON object...
+    <channel|>
+
+tokenscope passes that through as answer text. So on those setups the `structure` check
+will fail - correctly, because a parser downstream would hit the same preamble. If you
+want the thinking separated, ask the server to do it (`think: false` on Ollama's API,
+`--reasoning-format deepseek` on llama.cpp, or a chat template without the thinking
+channel) and re-run.
+
 ## The thresholds are the argument
 
 "Is this model fast enough" is not a question about the model, it is a question
@@ -126,6 +156,8 @@ about the job. So the bars are flags:
     --min-context 8192         what your longest real prompt actually needs
     --reps 5                   more samples, a median you can trust
     --determinism-runs 10
+    --structure-runs 10        two attempts is a smoke test; a model that misses
+                               one JSON answer in ten needs ten tries to show it
     --context-sizes 512,1024,2048,4096,8192,16384
     --timeout 300
 
@@ -197,6 +229,25 @@ and the README names every check and every exit code.
     docs/example-output.txt    a captured run, as it printed
     docs/example-report.html   the page that run wrote
     docs/example-report.json   the same run as data, and the source of the strip
+
+## Publishing
+
+The package is not on PyPI yet, on purpose: a package that ships before its install
+steps are proven is a broken install for everyone who tries it first. The release path
+is already committed and gated:
+
+* `.github/workflows/release.yml` runs on a `v*` tag, refuses to publish unless the tag
+  matches `pyproject.toml`, re-runs the gates with a built wheel, and then publishes with
+  **OIDC trusted publishing** - no API token in the repository or its secrets.
+* a gate fails if that workflow ever grows a stored token.
+
+What is left is the operator's, once, on PyPI:
+
+1. create the project (or a pending publisher) for `tokenscope`, owner `mcarterlab`,
+   repository `tokenscope`, workflow `release.yml`, environment `pypi`;
+2. `git tag v0.1.0 && git push origin v0.1.0`.
+
+After that, `uvx tokenscope` and `pipx run tokenscope` work with no clone at all.
 
 ## Licence
 

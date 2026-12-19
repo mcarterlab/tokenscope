@@ -128,6 +128,13 @@ class RunTest(CliCase):
         payload = json.loads(out)
         self.assertEqual(payload["model"], "fake:echo")
 
+    def test_structure_runs_reaches_the_check(self):
+        code, out, _ = self.invoke(
+            *self.base("--model", "fake:json", "--checks", "structure",
+                       "--structure-runs", "3", "--quiet"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("3 of 3 attempts", out)
+
     def test_html_report_is_written_self_contained(self):
         path = self._temp_path() + ".html"
         try:
