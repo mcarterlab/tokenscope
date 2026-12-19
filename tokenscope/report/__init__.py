@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from . import console, json_out
+from . import console, html, json_out
 
-__all__ = ["console", "json_out"]
+__all__ = ["console", "html", "json_out"]

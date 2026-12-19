@@ -42,12 +42,22 @@ def _code(rng):
 
 
 def _document(size, code):
-    """A document of roughly ``size`` tokens with the code buried at 40% depth."""
+    """About ``size`` estimated tokens, with the code buried at 40% depth.
+
+    Built from whole sentences rather than a word count, because a word count is
+    not a token count: twelve random words make a sentence of a knowable length,
+    and the document is filled until the estimate reaches the target.
+    """
     rng = random.Random(size)
-    words = [rng.choice(WORDS) for _ in range(max(16, size))]
-    at = max(4, int(len(words) * 0.4))
-    words.insert(at, "The reference code is %s." % code)
-    return INSTRUCTIONS + " ".join(words) + QUESTION
+    sentences = []
+    approx = 0
+    while approx < size:
+        sentence = " ".join(rng.choice(WORDS) for _ in range(12)) + "."
+        sentences.append(sentence)
+        approx += len(sentence) // 4 + 1
+    at = max(0, int(len(sentences) * 0.4))
+    sentences.insert(at, "The reference code is %s." % code)
+    return INSTRUCTIONS + " ".join(sentences) + QUESTION
 
 
 @check("context", "recall of a buried fact as the prompt grows")

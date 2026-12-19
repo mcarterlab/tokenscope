@@ -117,7 +117,25 @@ class RunTest(CliCase):
         payload = json.loads(out)
         self.assertEqual(payload["model"], "fake:echo")
 
-    def _temp_path(self):
-        handle, path = tempfile.mkstemp(suffix=".json")
+    def test_html_report_is_written_self_contained(self):
+        path = self._temp_path() + ".html"
+        try:
+            code, _, _ = self.invoke(
+                *self.base("--model", "fake:echo", "--checks", "determinism",
+                           "--determinism-runs", "2", "--quiet", "--html", path))
+            self.assertEqual(code, 0)
+            with open(path, encoding="utf-8") as fh:
+                html = fh.read()
+            self.assertIn("<!doctype html>", html.lower())
+            self.assertIn("fake:echo", html)
+            self.assertNotIn("<script", html.lower())
+        finally:
+            os.remove(path)
+
+    def _mkstemp(self, suffix):
+        handle, path = tempfile.mkstemp(suffix=suffix)
         os.close(handle)
         return path
+
+    def _temp_path(self):
+        return self._mkstemp(".json")

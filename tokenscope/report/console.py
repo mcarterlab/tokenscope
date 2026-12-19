@@ -32,7 +32,7 @@ def _num(value):
 
 def _unit(value, unit):
     """'1 distinct answer', not '1 distinct answers'; rates keep their shape."""
-    if value == 1 and unit.isalpha() and unit.endswith("s"):
+    if value == 1 and unit.replace(" ", "").isalpha() and unit.endswith("s"):
         return unit[:-1]
     return unit
 

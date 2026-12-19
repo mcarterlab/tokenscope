@@ -22,6 +22,7 @@ from .checks import names
 from .client import Client
 from .config import DEFAULT_CONTEXT_SIZES, Settings
 from .report import console, json_out
+from .report import html as html_out
 from .runner import run
 
 EXIT_USAGE = 64
@@ -74,6 +75,8 @@ def build_parser():
     parser.add_argument("--timeout", type=float, help="per-request timeout, seconds")
     parser.add_argument("--json", metavar="PATH",
                         help="write the report as JSON ('-' for stdout)")
+    parser.add_argument("--html", metavar="PATH",
+                        help="write a self-contained HTML report")
     parser.add_argument("--quiet", action="store_true", help="no progress on stderr")
     parser.add_argument("--list-checks", action="store_true",
                         help="print the checks and what each asks, then exit")
@@ -154,6 +157,10 @@ def main(argv=None):
             json_out.write(report, args.json)
             if not args.quiet:
                 sys.stderr.write("wrote %s\n" % args.json)
+        if args.html:
+            html_out.write(report, args.html)
+            if not args.quiet:
+                sys.stderr.write("wrote %s\n" % args.html)
     sys.stdout.flush()
     return report.exit_code
 
