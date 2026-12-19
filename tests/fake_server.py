@@ -145,8 +145,16 @@ class _Handler(BaseHTTPRequestHandler):
         if behaviour == "haystack":
             found = CODE_RE.search(prompt)
             return ("CODE-%s" % found.group(0)[5:]) if found else "I could not find a code in the document."
+        if behaviour == "ctxfail":
+            return "I could not find a code in the document."
+        if behaviour == "empty":
+            return ""
         if behaviour == "json":
             return '{"planet": "Mars", "moons": 2, "habitable": false}'
+        if behaviour == "jsonfence":
+            return '```json\n{"planet": "Mars", "moons": 2, "habitable": false}\n```'
+        if behaviour == "jsonwrongtype":
+            return '{"planet": "Mars", "moons": "two", "habitable": "no"}'
         if behaviour == "jsonbad":
             return "Sure! Mars has two moons and you would not want to live there."
         return ECHO_TEXT
