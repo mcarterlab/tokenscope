@@ -185,6 +185,14 @@ class _Handler(BaseHTTPRequestHandler):
                 })
                 if self.server.chunk_delay:
                     time.sleep(self.server.chunk_delay)
+        if behaviour == "reasoningslow":
+            self._write_event({
+                "id": "chatcmpl-fake", "object": "chat.completion.chunk",
+                "model": model,
+                "choices": [{"index": 0, "delta": {"reasoning": "Thinking. "},
+                             "finish_reason": None}],
+            })
+            time.sleep(0.3)  # output starts at once; the answer takes a while
         for index, word in enumerate(words):
             self._write_event(self._chunk(model, word + " "))
             if behaviour == "stall" and index == 1:

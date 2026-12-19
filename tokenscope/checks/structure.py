@@ -64,10 +64,11 @@ def run(ctx):
 
     samples = []
     good = 0
+    budget = max(96, ctx.settings.max_answer_tokens)
     for attempt in range(attempts):
         done = ctx.client.chat(
             [{"role": "user", "content": PROMPT}],
-            temperature=0.0, max_tokens=96)
+            temperature=0.0, max_tokens=budget)
         body, fenced = _strip_fence(done.text)
         parsed = True
         payload = None
@@ -83,6 +84,7 @@ def run(ctx):
             "parsed": parsed,
             "fenced": fenced,
             "fields_ok": len(fields),
+            "reasoning": done.reasoning_deltas,
             "answer": done.text.strip()[:90],
         })
         ctx.log("attempt %d: %s%s" % (
@@ -101,6 +103,14 @@ def run(ctx):
         headline = "no attempt produced a parseable object with the requested fields"
 
     notes = []
+    if any(sample["reasoning"] for sample in samples):
+        notes.append("the model streamed reasoning before its answer; the answer was "
+                     "parsed on its own, so a separated thinking block does not break "
+                     "the check - thinking left inside the content would")
+    if any(sample["reasoning"] and not sample["answer"] for sample in samples):
+        notes.append("at least one attempt never produced an answer at all, which is "
+                     "what a thinking model does when the token budget runs out mid-"
+                     "thought; raise --max-answer-tokens for those")
     if any(s["fenced"] for s in samples):
         notes.append("the answer arrived inside a ``` fence; a strict json.loads on the "
                      "raw text would have failed, so the caller must strip it")

@@ -116,6 +116,16 @@ class Completion(object):
         return self.token_provenance
 
     @property
+    def budget_exhausted(self):
+        """The server stopped at max_tokens rather than at the end of an answer."""
+        return self.finish_reason == "length"
+
+    @property
+    def thoughts_only(self):
+        """Reasoning arrived and no answer did: the budget went on thinking."""
+        return bool(self.reasoning_deltas) and not self.text.strip()
+
+    @property
     def tokens_per_s(self):
         """Generation rate: tokens emitted divided by the time spent emitting them.
 

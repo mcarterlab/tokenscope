@@ -138,6 +138,16 @@ class ThroughputCheckTest(CheckCase):
         self.assertEqual(result.provenance, "derived")
 
 
+    def test_the_latency_bar_is_judged_on_first_output_not_first_answer(self):
+        # The answer waits 300 ms behind a thought; the bar is 200 ms. A user sees
+        # output immediately, so the model passes - but worst_ttft_ms still says 300.
+        result = self.run_check(throughput_check.run, model="fake:reasoningslow",
+                                reps=1, min_tokens_per_s=1.0, max_ttft_s=0.2)
+        self.assertEqual(result.verdict, PASS, result.headline)
+        self.assertGreater(result.figures["worst_ttft_ms"], 200)
+        self.assertLess(result.figures["first_output_ms"], 200)
+
+
 class DeterminismCheckTest(CheckCase):
     def test_a_repeating_model_is_identical_every_run(self):
         result = self.run_check(determinism_check.run, determinism_runs=3)

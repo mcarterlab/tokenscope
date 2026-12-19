@@ -77,7 +77,8 @@ def run(ctx):
         estimated = len(prompt) // 4
         done = ctx.client.chat(
             [{"role": "user", "content": prompt}],
-            temperature=0.0, max_tokens=24)
+            temperature=0.0,
+            max_tokens=max(24, ctx.settings.max_answer_tokens))
         recalled = code.lower() in " ".join(done.text.split()).lower()
         samples.append({
             "target_tokens": size,

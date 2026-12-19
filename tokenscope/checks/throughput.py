@@ -36,6 +36,7 @@ def _sample(ctx, rep):
         "usage": done.rate_provenance == "usage",
         "complete": done.terminated,
         "reasoning": done.reasoning_deltas,
+        "first_any_s": done.first_any_s,
         "first_any_ms": round(done.first_any_s * 1000, 1) if done.first_any_s is not None else None,
     }
 
@@ -62,8 +63,14 @@ def run(ctx):
     for index in range(settings.reps):
         sample = _sample(ctx, index + 1)
         samples.append(sample)
-        ctx.log("run %d: %s tokens/s, %s ms to first token"
-                % (sample["rep"], _fmt(sample["tokens_per_s"]), _fmt(sample["ttft_ms"], 0)))
+        if sample["reasoning"] and sample["first_any_ms"] is not None:
+            ctx.log("run %d: %s tokens/s, output at %s ms, answer at %s ms"
+                    % (sample["rep"], _fmt(sample["tokens_per_s"]),
+                       _fmt(sample["first_any_ms"], 0), _fmt(sample["ttft_ms"], 0)))
+        else:
+            ctx.log("run %d: %s tokens/s, %s ms to first token"
+                    % (sample["rep"], _fmt(sample["tokens_per_s"]),
+                       _fmt(sample["ttft_ms"], 0)))
 
     elapsed = time.perf_counter() - started
     reached = [s for s in samples if s["ttft_s"] is not None]
@@ -87,25 +94,34 @@ def run(ctx):
     median_rate = stats.median(rates)
     spread = stats.stdev(rates)
     worst_ttft = max(ttfts) if ttfts else None
+    # A thinking model is not idle while it thinks: the first token of ANY kind is
+    # when the user stops staring at nothing, so that is what the ceiling is judged
+    # against, while the answer's own first token is still reported beside it.
+    liveness = [s["first_any_s"] or s["ttft_s"] for s in counted]
+    worst_live = max(liveness) if liveness else None
+    reasoned = [s for s in counted if s["reasoning"]]
     verdict = judge(median_rate, minimum=settings.min_tokens_per_s)
-    if verdict == PASS and worst_ttft is not None and worst_ttft > settings.max_ttft_s:
+    if verdict == PASS and worst_live is not None and worst_live > settings.max_ttft_s:
         verdict = FAIL
-    if verdict == PASS and worst_ttft is None:
+    if verdict == PASS and worst_live is None:
         verdict = UNMEASURED  # a rate with no first-token time is half the answer
 
-    if worst_ttft is None:
+    if worst_live is None:
         headline = "%s tokens/s median over %d runs, first-token time unmeasured" % (
             _fmt(median_rate), len(rates))
+    elif reasoned and worst_ttft is not None:
+        headline = "%s tokens/s median over %d runs, output at %d ms, answer at %d ms" % (
+            _fmt(median_rate), len(rates), round(worst_live * 1000),
+            round(worst_ttft * 1000))
     else:
         headline = "%s tokens/s median over %d runs, %d ms to first token" % (
-            _fmt(median_rate), len(rates), round(worst_ttft * 1000))
+            _fmt(median_rate), len(rates), round(worst_live * 1000))
 
     notes = []
-    reasoned = [s for s in counted if s["reasoning"]]
     if reasoned:
         notes.append("the model streamed reasoning before its answer in %d of %d runs; "
-                     "the rate counts answer tokens only, and first-token time is "
-                     "measured from the first answer token, not the first thought"
+                     "the rate counts answer tokens only, and the first-token bar is "
+                     "judged on the first sign of output, not the first answer token"
                      % (len(reasoned), len(counted)))
     cold = warm["ttft_ms"]
     if cold is not None and worst_ttft is not None and cold > 2000 * worst_ttft:
@@ -133,6 +149,7 @@ def run(ctx):
             "max_tokens_per_s": round(max(rates), 2),
             "stdev_tokens_per_s": round(spread, 2),
             "worst_ttft_ms": round(worst_ttft * 1000, 1) if worst_ttft is not None else None,
+            "first_output_ms": round(worst_live * 1000, 1) if worst_live is not None else None,
             "cold_start_ttft_ms": warm["ttft_ms"],
             "runs": len(rates),
             "truncated": dropped,

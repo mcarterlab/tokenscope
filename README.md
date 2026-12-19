@@ -124,9 +124,11 @@ things if the thinking is counted as the answer:
 
 * thinking deltas are **counted separately** (`reasoning_deltas`, `reasoning_chars`) and
   never enter the answer text the checks read;
-* **first-token time is the first answer token**, not the first thought - that is the
-  number a user waiting for output actually experiences. The first token of any kind is
-  also recorded as `first_any_s`, and the throughput note says when they differ;
+* **first-token time is the first ANSWER token**, not the first thought, and that is
+  reported as `worst_ttft_ms` - the number a user waiting for output actually
+  experiences is the first sign of anything, recorded as `first_output_ms`, and the
+  <= 2000 ms ceiling is judged against that so a thinking model is not failed for
+  thinking;
 * the **rate counts answer tokens**, not the server's `completion_tokens`: the server
   bills the thinking too, but those tokens were emitted before the timed window, so
   dividing them by the answer's duration inflates the number. When reasoning was
