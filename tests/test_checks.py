@@ -107,12 +107,22 @@ class ThroughputCheckTest(CheckCase):
         self.assertEqual(result.provenance, "unmeasured")
 
 
-    def test_a_truncated_answer_is_excluded_not_averaged_in(self):
+    def test_a_truncated_stream_is_unmeasured_and_says_why(self):
         result = self.run_check(throughput_check.run, model="fake:truncate",
                                 reps=2, min_tokens_per_s=1.0)
         self.assertEqual(result.verdict, UNMEASURED)
         self.assertIsNone(result.value)
         self.assertTrue(any("mid-stream" in note for note in result.notes))
+
+    def test_a_cold_start_is_called_out_as_a_different_cost(self):
+        self.server._httpd.first_request_done = False
+        result = self.run_check(throughput_check.run, model="fake:coldstart",
+                                reps=2, min_tokens_per_s=1.0)
+        self.assertEqual(result.verdict, PASS, result.headline)
+        self.assertTrue(any("cold start" in note for note in result.notes),
+                        result.notes)
+        self.assertGreater(result.figures["cold_start_ttft_ms"],
+                          result.figures["worst_ttft_ms"] * 2)
 
 
 class DeterminismCheckTest(CheckCase):

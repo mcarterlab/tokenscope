@@ -168,6 +168,10 @@ class _Handler(BaseHTTPRequestHandler):
         self.send_header("x-request-id", uuid.uuid4().hex)
         self.end_headers()
 
+        if behaviour == "coldstart" and not self.server.first_request_done:
+            self.server.first_request_done = True
+            time.sleep(0.25)  # the first answer after idle is slow to start
+
         words = _words(text)
         if behaviour in ("truncate", "stall", "reset"):
             words = words[:3]
@@ -208,6 +212,7 @@ class FakeServer(object):
         self._httpd.chunk_delay = chunk_delay
         self._httpd.requests = []
         self._httpd.known_models = set()
+        self._httpd.first_request_done = False
         self._thread = None
 
     @property

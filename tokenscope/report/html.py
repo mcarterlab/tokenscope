@@ -78,8 +78,8 @@ dt { color: var(--muted); font-family: var(--mono); font-size: 12px;
   text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
 dd { margin: 0; color: var(--ink); }
 dd .k { font-family: var(--mono); font-size: 12.5px; color: var(--dim); }
-.figs { display: flex; flex-wrap: wrap; gap: 2px 20px;
-  font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 18px; font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
 .figs span { white-space: nowrap; }
 .figs i { color: var(--dim); font-style: normal; }
 .figs i::after { content: " "; }

@@ -99,6 +99,11 @@ def run(ctx):
             _fmt(median_rate), len(rates), round(worst_ttft * 1000))
 
     notes = []
+    cold = warm["ttft_ms"]
+    if cold is not None and worst_ttft is not None and cold > 2000 * worst_ttft:
+        notes.append("the first request after idle waited %d ms for its first token, "
+                     "against %d ms once warm: a cold start is a different cost from "
+                     "a slow model" % (round(cold), round(worst_ttft * 1000)))
     if dropped:
         notes.append("%d of %d answers ended without a terminator and are excluded "
                      "from the rate" % (dropped, len(reached)))
