@@ -108,6 +108,43 @@ class RunReport(object):
             "results": [result.to_dict() for result in self.results],
         }
 
+    @classmethod
+    def from_dict(cls, payload):
+        """Rebuild a report from its own JSON.
+
+        This exists so a committed example can be re-rendered - to HTML, to the
+        strip, to a new page - without re-running a model, and so the surfaces can
+        be proven to agree with the data instead of with someone's memory of it.
+        """
+        if payload.get("schema") != 1:
+            raise ValueError("unsupported report schema: %r" % (payload.get("schema"),))
+        from .config import Settings
+
+        known = set(Settings.__slots__)
+        settings = Settings(**{
+            key: value for key, value in (payload.get("settings") or {}).items()
+            if key in known})
+        results = [
+            Result(
+                name=item["name"],
+                verdict=item["verdict"],
+                headline=item["headline"],
+                gate=item["gate"],
+                value=item.get("value"),
+                unit=item.get("unit", ""),
+                provenance=item.get("provenance", "measured"),
+                figures=dict(item.get("figures") or {}),
+                notes=list(item.get("notes") or []),
+                samples=list(item.get("samples") or []),
+                elapsed_s=item.get("elapsed_s"),
+            )
+            for item in payload.get("results", [])
+        ]
+        return cls(payload["endpoint"], payload["model"], settings, results,
+                   started_at=payload.get("started_at"),
+                   finished_at=payload.get("finished_at"),
+                   env=payload.get("environment"))
+
     def __repr__(self):
         return "<RunReport %s %s %s>" % (self.model, self.verdict, len(self.results))
 

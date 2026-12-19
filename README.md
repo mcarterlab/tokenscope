@@ -8,17 +8,18 @@ get numbers back, and get a verdict you can act on.
     tokenscope --model qwen2.5-coder:3b
 
     tokenscope 0.1.0   endpoint http://127.0.0.1:11434/v1   model qwen2.5-coder:3b
-    started 2026-12-18T22:08:35-05:00   took 3.2 s
+    started 2026-12-18T22:27:49-05:00   took 3.3 s
     host    Windows-11-10.0.26300-SP0, python 3.14.7, 16 cpus
     ------------------------------------------------------------------------------
 
-      throughput   PASS        231.2 tokens/s median over 3 runs, 17 ms to first
+      throughput   PASS        228.8 tokens/s median over 3 runs, 17 ms to first
                               token
                               bar: >= 20.0 tokens/s and <= 2000 ms to first token
-                              value: 231 tokens/s
-                              figures: median_tokens_per_s=231, min_tokens_per_s=228,
-                              max_tokens_per_s=231, stdev_tokens_per_s=1.75,
-                              worst_ttft_ms=17.3, cold_start_ttft_ms=161, runs=3
+                              value: 229 tokens/s
+                              figures: median_tokens_per_s=229, min_tokens_per_s=227,
+                              max_tokens_per_s=229, stdev_tokens_per_s=1.36,
+                              worst_ttft_ms=16.9, cold_start_ttft_ms=196, runs=3,
+                              truncated=0
                               took 1.3 s provenance: measured
 
       determinism  PASS        4 of 4 runs byte-identical
@@ -26,6 +27,9 @@ get numbers back, and get a verdict you can act on.
       ... two more checks, then the verdict ...
 
     VERDICT: TRUSTED for this role - every check met its bar (exit 0)
+
+**Live demo:** <https://mcarterlab.github.io/tokenscope/> - the landing page with a
+real report one click from it, and nothing to install.
 
 Most benchmark tools tell you how fast a model is. That is the easy half. The
 question that decides whether you can build on it is: **does it do the thing

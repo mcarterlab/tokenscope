@@ -1,5 +1,6 @@
 """The runner's judgements: order, exit codes, and a dead endpoint."""
 
+import json
 import socket
 import unittest
 
@@ -54,6 +55,17 @@ class ReportTest(unittest.TestCase):
             self.assertIn(key, environment)
         self.assertNotIn("hostname", environment)
         self.assertNotIn("node", environment)
+
+    def test_a_report_survives_a_round_trip_through_its_own_json(self):
+        original = self.report(PASS, FAIL)
+        payload = json.loads(json.dumps(original.to_dict()))
+        rebuilt = runner.RunReport.from_dict(payload)
+        self.assertEqual(rebuilt.to_dict(), original.to_dict())
+
+    def test_a_future_schema_is_refused_rather_than_guessed(self):
+        payload = {"schema": 99}
+        with self.assertRaises(ValueError):
+            runner.RunReport.from_dict(payload)
 
 
 class RunTest(unittest.TestCase):

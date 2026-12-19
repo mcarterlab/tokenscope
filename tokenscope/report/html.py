@@ -69,14 +69,20 @@ section.check { background: var(--panel); border: 1px solid var(--line);
 .pill.pass { color: var(--pass); } .pill.fail { color: var(--fail); }
 .pill.unmeasured { color: var(--unknown); }
 .headline { font-size: 15.5px; color: var(--ink); }
-.big { margin: 14px 0 2px; font-family: var(--mono); font-size: 30px; letter-spacing: -.02em; }
+.big { margin: 16px 0 2px; font-family: var(--mono); font-size: 30px;
+  line-height: 1.15; letter-spacing: -.02em; }
 .big .unit { font-size: 14px; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
 dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px;
   margin: 14px 0 0; font-size: 13.5px; }
-dt { color: var(--dim); font-family: var(--mono); font-size: 12px;
+dt { color: var(--muted); font-family: var(--mono); font-size: 12px;
   text-transform: uppercase; letter-spacing: .06em; padding-top: 2px; }
 dd { margin: 0; color: var(--ink); }
-dd .k { font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+dd .k { font-family: var(--mono); font-size: 12.5px; color: var(--dim); }
+.figs { display: flex; flex-wrap: wrap; gap: 2px 20px;
+  font-family: var(--mono); font-size: 12.5px; color: var(--ink); }
+.figs span { white-space: nowrap; }
+.figs i { color: var(--dim); font-style: normal; }
+.figs i::after { content: " "; }
 ul.notes { margin: 12px 0 0; padding-left: 18px; color: #c9d1d9; font-size: 13.5px; }
 ul.notes li { margin: 4px 0; }
 details { margin-top: 12px; }
@@ -123,6 +129,13 @@ def _num(value):
     return esc(value)
 
 
+def _hero(value):
+    """The big number: one decimal below 1000, none above, so it matches the prose."""
+    if isinstance(value, float) and abs(value) < 1000:
+        return esc(("%.1f" % value).rstrip("0").rstrip("."))
+    return _num(value)
+
+
 def _unit(value, unit):
     """'1 distinct answer', not '1 distinct answers'; rates keep their shape."""
     if value == 1 and unit.replace(" ", "").isalpha() and unit.endswith("s"):
@@ -151,13 +164,13 @@ def _check(result):
     parts.append('<p class="headline">%s</p>' % esc(result.headline))
     if result.value is not None:
         parts.append('<div class="big">%s<span class="unit">%s</span></div>' % (
-            _num(result.value), esc(_unit(result.value, result.unit))))
+            _hero(result.value), esc(_unit(result.value, result.unit))))
     parts.append("<dl>")
     parts.append("<dt>bar</dt><dd>%s</dd>" % esc(result.gate))
     if result.figures:
-        figures = ", ".join("<span class=\"k\">%s</span>=%s" % (esc(key), _num(value))
-                            for key, value in result.figures.items())
-        parts.append("<dt>figures</dt><dd>%s</dd>" % figures)
+        cells = "".join("<span><i>%s</i>%s</span>" % (esc(key), _num(value))
+                        for key, value in result.figures.items())
+        parts.append('<dt>figures</dt><dd class="figs">%s</dd>' % cells)
     parts.append("<dt>provenance</dt><dd>%s &ndash; %s</dd>" % (
         esc(result.provenance), esc(PROVENANCE_HELP.get(result.provenance, ""))))
     if result.elapsed_s is not None:

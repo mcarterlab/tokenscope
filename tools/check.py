@@ -191,6 +191,22 @@ def _strip():
         fail("docs/strip.svg is not what the committed report draws - regenerate it")
 
 
+@gate("docs: the example page is what the committed report renders")
+def _example_page():
+    report_path = os.path.join(ROOT, "docs", "example-report.json")
+    html_path = os.path.join(ROOT, "docs", "example-report.html")
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import render_docs
+    with open(report_path, encoding="utf-8") as fh:
+        payload = json.load(fh)
+    expected = render_docs.render(payload)
+    with open(html_path, encoding="utf-8") as fh:
+        committed = fh.read()
+    if committed != expected:
+        fail("docs/example-report.html is not what the committed JSON renders - "
+             "run tools/render_docs.py")
+
+
 @gate("docs: the README names every check and every exit code")
 def _docs():
     text = read("README.md")
