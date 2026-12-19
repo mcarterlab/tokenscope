@@ -58,11 +58,22 @@ class UsageTest(CliCase):
         self.assertIn(__version__, out)
 
     def test_the_model_can_come_from_the_environment(self):
-        with mock.patch.dict(os.environ, {"TOKENSCOPE_MODEL": "fake:echo"}):
-            code, out, _ = self.invoke(
-                *self.base("--checks", "determinism", "--determinism-runs", "2"))
-        self.assertEqual(code, 0, out)
-        self.assertIn("fake:echo", out)
+        with mock.patch.dict(os.environ, {"TOKENSCOPE_MODEL": "qwen2.5-coder:3b-probe"}):
+            args = cli.build_parser().parse_args([])
+        self.assertEqual(args.model, "qwen2.5-coder:3b-probe")
+
+    def test_an_empty_model_name_is_refused(self):
+        code, _, err = self.invoke(*self.base("--model", "  "))
+        self.assertEqual(code, cli.EXIT_USAGE)
+        self.assertIn("--model", err)
+
+    def test_a_timeout_on_every_request_is_cannot_say_not_a_crash(self):
+        code, out, _ = self.invoke(
+            *self.base("--model", "fake:hang", "--checks", "structure",
+                       "--timeout", "0.3", "--quiet"))
+        self.assertEqual(code, 2)
+        self.assertIn("CANNOT SAY", out)
+        self.assertIn("timeout", out.lower())
 
 
 class RunTest(CliCase):

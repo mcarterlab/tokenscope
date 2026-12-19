@@ -11,6 +11,7 @@ reporting something other than what happened:
 
 from __future__ import annotations
 
+import http.client
 import json
 import socket
 import time
@@ -62,13 +63,13 @@ class Completion(object):
     __slots__ = (
         "text", "model", "usage", "ttft_s", "wall_s", "gen_s", "chunk_count",
         "completion_tokens", "token_provenance", "finish_reason", "streamed",
-        "request_id",
+        "request_id", "terminated",
     )
 
     def __init__(self, text, model=None, usage=None, ttft_s=None, wall_s=None,
                  gen_s=None, chunk_count=0, completion_tokens=None,
                  token_provenance=None, finish_reason=None, streamed=True,
-                 request_id=None):
+                 request_id=None, terminated=True):
         self.text = text
         self.model = model
         self.usage = usage or {}
@@ -81,6 +82,10 @@ class Completion(object):
         self.finish_reason = finish_reason
         self.streamed = streamed
         self.request_id = request_id
+        # True only when the server said the answer was finished: [DONE], or a
+        # finish_reason. A socket that just closes leaves this False, and a check
+        # that needs a whole answer can refuse the sample instead of guessing.
+        self.terminated = terminated
 
     @property
     def tokens_per_s(self):
@@ -106,6 +111,7 @@ class Completion(object):
             "tokens_per_s": self.tokens_per_s,
             "finish_reason": self.finish_reason,
             "usage": self.usage,
+            "terminated": self.terminated,
         }
 
     def __repr__(self):
@@ -163,16 +169,18 @@ class Client(object):
                 pass
             raise EndpointError(
                 "http", "HTTP %d from %s" % (exc.code, self.chat_url),
-                status=exc.code, detail=detail)
-        except socket.timeout:
+                status=exc.code, detail=detail) from exc
+        except (TimeoutError, socket.timeout) as exc:
             raise EndpointError("timeout", "no response within %.1fs from %s"
-                                % (self.timeout, self.chat_url))
+                                % (self.timeout, self.chat_url)) from exc
         except urllib.error.URLError as exc:
             reason = getattr(exc, "reason", exc)
             kind = classify_reason(reason)
-            raise EndpointError(kind, "cannot reach %s: %s" % (self.chat_url, reason))
+            raise EndpointError(kind,
+                                "cannot reach %s: %s" % (self.chat_url, reason)) from exc
         except (ConnectionError, OSError) as exc:
-            raise EndpointError("unreachable", "cannot reach %s: %s" % (self.chat_url, exc))
+            raise EndpointError("unreachable",
+                                "cannot reach %s: %s" % (self.chat_url, exc)) from exc
         return response, started
 
     # -- api -------------------------------------------------------------
@@ -232,7 +240,7 @@ class Client(object):
                     event = json.loads(data.decode("utf-8"))
                 except ValueError:
                     raise EndpointError(
-                        "protocol", "stream chunk is not JSON: %r" % data[:120])
+                        "protocol", "stream chunk is not JSON: %r" % data[:120]) from None
                 if not isinstance(event, dict):
                     raise EndpointError("protocol", "stream chunk is not an object")
                 if event.get("error"):
@@ -256,6 +264,19 @@ class Client(object):
                     last_at = now
                     text_parts.append(piece)
                     chunk_count += 1
+        except (TimeoutError, socket.timeout) as exc:
+            # A model that stops generating mid-answer is a timeout, not a crash.
+            raise EndpointError(
+                "timeout",
+                "the stream stopped sending mid-stream after %d chunk(s)" % chunk_count,
+                detail="%d characters had arrived" % len("".join(text_parts)),
+            ) from exc
+        except (ConnectionError, http.client.HTTPException, OSError) as exc:
+            raise EndpointError(
+                "protocol",
+                "the stream died after %d chunk(s) without a terminator" % chunk_count,
+                detail=repr(exc),
+            ) from exc
         finally:
             try:
                 response.close()
@@ -264,6 +285,7 @@ class Client(object):
 
         wall = time.perf_counter() - started
         text = "".join(text_parts)
+        terminated = done or finish_reason is not None
         reported = usage.get("completion_tokens")
         if reported:
             tokens, provenance = int(reported), PROVENANCE_USAGE
@@ -271,7 +293,7 @@ class Client(object):
             tokens, provenance = chunk_count, PROVENANCE_COUNTED
         else:
             tokens, provenance = None, None
-        if not text and not done:
+        if not text and not terminated:
             raise EndpointError("protocol", "the stream closed without content or [DONE]")
         return Completion(
             text=text,
@@ -286,14 +308,15 @@ class Client(object):
             finish_reason=finish_reason,
             streamed=True,
             request_id=request_id,
+            terminated=terminated,
         )
 
     def _read_body(self, response, started):
         request_id = response.headers.get("x-request-id")
         try:
             body = response.read()
-        except socket.timeout:
-            raise EndpointError("timeout", "body read timed out")
+        except (TimeoutError, socket.timeout) as exc:
+            raise EndpointError("timeout", "body read timed out") from exc
         finally:
             try:
                 response.close()
@@ -303,7 +326,7 @@ class Client(object):
         try:
             payload = json.loads(body.decode("utf-8"))
         except ValueError:
-            raise EndpointError("protocol", "response is not JSON: %r" % body[:200])
+            raise EndpointError("protocol", "response is not JSON: %r" % body[:200]) from None
         if payload.get("error"):
             raise EndpointError("protocol", "server reported an error",
                                 detail=json.dumps(payload["error"])[:400])

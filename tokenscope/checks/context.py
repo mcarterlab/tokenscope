@@ -64,8 +64,8 @@ def _document(size, code):
 def run(ctx):
     started = time.perf_counter()
     settings = ctx.settings
-    sizes = list(ctx.settings.context_sizes)
-    gate = ">= %d tokens of usable context" % ctx.settings.min_context_tokens
+    sizes = list(settings.context_sizes)
+    gate = ">= %d tokens of usable context" % settings.min_context_tokens
 
     samples = []
     usable = 0

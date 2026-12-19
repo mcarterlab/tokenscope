@@ -20,7 +20,7 @@ import time
 from . import __version__, checks
 from .checks import names
 from .client import Client
-from .config import DEFAULT_CONTEXT_SIZES, Settings
+from .config import Settings
 from .report import console, json_out
 from .report import html as html_out
 from .runner import run
@@ -125,14 +125,14 @@ def main(argv=None):
             print("%-12s %s" % (name, checks.get(name).check_summary))
         return 0
 
-    if not args.model:
+    if not args.model or not args.model.strip():
         parser.error("--model is required (or set TOKENSCOPE_MODEL)")
 
     try:
         settings = settings_from(args)
         chosen = selected_checks(args.checks)
         client = Client(args.base_url, model=args.model, api_key=args.api_key,
-                        timeout=args.timeout or 120.0)
+                        timeout=settings.request_timeout_s)
     except ValueError as exc:
         parser.error(str(exc))
 

@@ -97,7 +97,7 @@ def get(name):
     try:
         return REGISTRY[name]
     except KeyError:
-        raise KeyError("no such check: %r (have: %s)" % (name, ", ".join(ORDER)))
+        raise KeyError("no such check: %r (have: %s)" % (name, ", ".join(ORDER))) from None
 
 
 def judge(value, minimum=None, maximum=None):

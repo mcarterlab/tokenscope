@@ -169,10 +169,15 @@ class _Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
         words = _words(text)
-        if behaviour == "truncate":
+        if behaviour in ("truncate", "stall", "reset"):
             words = words[:3]
-        for word in words:
+        for index, word in enumerate(words):
             self._write_event(self._chunk(model, word + " "))
+            if behaviour == "stall" and index == 1:
+                time.sleep(5.0)  # a model that stops generating mid-answer
+            if behaviour == "reset" and index == 1:
+                self.connection.close()  # the socket dies, not a clean close
+                return
             if delay:
                 time.sleep(delay)
         if behaviour == "truncate":

@@ -107,6 +107,14 @@ class ThroughputCheckTest(CheckCase):
         self.assertEqual(result.provenance, "unmeasured")
 
 
+    def test_a_truncated_answer_is_excluded_not_averaged_in(self):
+        result = self.run_check(throughput_check.run, model="fake:truncate",
+                                reps=2, min_tokens_per_s=1.0)
+        self.assertEqual(result.verdict, UNMEASURED)
+        self.assertIsNone(result.value)
+        self.assertTrue(any("mid-stream" in note for note in result.notes))
+
+
 class DeterminismCheckTest(CheckCase):
     def test_a_repeating_model_is_identical_every_run(self):
         result = self.run_check(determinism_check.run, determinism_runs=3)

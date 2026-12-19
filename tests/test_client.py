@@ -91,6 +91,32 @@ class BodyTest(ServerCase):
         self.assertIsNone(done.ttft_s)
 
 
+class BrokenStreamTest(ServerCase):
+    """The stream can die in the middle, and that is not a traceback."""
+
+    def test_a_stall_mid_stream_is_a_timeout(self):
+        with self.assertRaises(EndpointError) as caught:
+            self.client("fake:stall", timeout=0.4).chat(MESSAGES)
+        self.assertEqual(caught.exception.kind, "timeout")
+        self.assertIn("mid-stream", str(caught.exception))
+
+    def test_a_dropped_connection_is_never_reported_as_a_clean_finish(self):
+        # A hard socket reset is not always distinguishable from a clean close at
+        # this layer, so either outcome is acceptable - a partial marked
+        # unterminated, or an honest transport error. A clean finish is not.
+        try:
+            done = self.client("fake:reset").chat(MESSAGES)
+        except EndpointError as exc:
+            self.assertIn(exc.kind, ("protocol", "timeout", "unreachable"))
+        else:
+            self.assertFalse(done.terminated)
+
+    def test_a_clean_close_without_done_is_a_partial_answer(self):
+        done = self.client("fake:truncate").chat(MESSAGES)
+        self.assertTrue(done.text.strip())
+        self.assertFalse(done.terminated)
+
+
 class FailureTest(ServerCase):
     def test_http_error_carries_status_and_body(self):
         with self.assertRaises(EndpointError) as caught:

@@ -168,7 +168,7 @@ def _html():
     payload = json.loads(json_out.render(report))
     if len(payload["results"]) != 2:
         fail("the JSON lost a result")
-    for result, result_json in zip(results, payload["results"]):
+    for result, result_json in zip(results, payload["results"], strict=False):
         if result.headline != result_json["headline"]:
             fail("the JSON and the page disagree about %s" % result.name)
 

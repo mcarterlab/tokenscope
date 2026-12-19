@@ -12,10 +12,9 @@ from __future__ import annotations
 import datetime
 import os
 import platform
-import time
 
 from . import __version__, checks
-from .checks import UNMEASURED, Context, Result
+from .checks import Context, Result, UNMEASURED
 from .client import EndpointError
 
 EXIT_OK = 0

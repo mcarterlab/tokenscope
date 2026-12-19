@@ -34,6 +34,7 @@ def _sample(ctx, rep):
         "answer_tokens": done.completion_tokens,
         "wall_s": round(done.wall_s, 3),
         "usage": done.token_provenance == "usage",
+        "complete": done.terminated,
     }
 
 
@@ -63,16 +64,23 @@ def run(ctx):
                 % (sample["rep"], _fmt(sample["tokens_per_s"]), _fmt(sample["ttft_ms"], 0)))
 
     elapsed = time.perf_counter() - started
-    timed = [s for s in samples if s["ttft_s"] is not None]
-    rates = [s["tokens_per_s"] for s in timed if s["tokens_per_s"]]
-    ttfts = [s["ttft_s"] for s in timed]
-    from_usage = bool(timed) and all(s["usage"] for s in timed)
+    reached = [s for s in samples if s["ttft_s"] is not None]
+    counted = [s for s in reached if s["complete"]]
+    dropped = len(reached) - len(counted)
+    rates = [s["tokens_per_s"] for s in counted if s["tokens_per_s"]]
+    ttfts = [s["ttft_s"] for s in counted]
+    from_usage = bool(counted) and all(s["usage"] for s in counted)
 
     if not rates:
+        notes = ["no content chunks arrived, so there is no first token to wait for"]
+        if dropped:
+            notes = ["%d of %d answers stopped mid-stream and were not timed; a rate "
+                     "computed from a truncated answer is not the model's rate"
+                     % (dropped, len(reached))]
         return Result(
-            "throughput", UNMEASURED, "no streamed content to time", gate,
+            "throughput", UNMEASURED, "no complete answer to time", gate,
             provenance="unmeasured", samples=samples, elapsed_s=round(elapsed, 2),
-            notes=["no content chunks arrived, so there is no first token to wait for"])
+            notes=notes)
 
     median_rate = stats.median(rates)
     spread = stats.stdev(rates)
@@ -91,6 +99,9 @@ def run(ctx):
             _fmt(median_rate), len(rates), round(worst_ttft * 1000))
 
     notes = []
+    if dropped:
+        notes.append("%d of %d answers ended without a terminator and are excluded "
+                     "from the rate" % (dropped, len(reached)))
     if median_rate and spread / median_rate > 0.2:
         notes.append("rates spread %s to %s tokens/s between identical runs; the median "
                      "hides a machine whose load is changing"
@@ -111,6 +122,7 @@ def run(ctx):
             "worst_ttft_ms": round(worst_ttft * 1000, 1) if worst_ttft is not None else None,
             "cold_start_ttft_ms": warm["ttft_ms"],
             "runs": len(rates),
+            "truncated": dropped,
         },
         notes=notes, samples=samples, elapsed_s=round(elapsed, 2),
     )

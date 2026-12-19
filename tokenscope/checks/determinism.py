@@ -18,7 +18,7 @@ SEED = 12345
 
 def _first_difference(left, right):
     """Index of the first differing character, or the shorter length."""
-    for index, (a, b) in enumerate(zip(left, right)):
+    for index, (a, b) in enumerate(zip(left, right, strict=False)):
         if a != b:
             return index
     return min(len(left), len(right))
@@ -70,7 +70,7 @@ def run(ctx):
         figures={
             "runs": runs,
             "distinct_answers": len(distinct),
-            "identical_runs": runs - len(distinct) + 1,
+            "matching_the_most_common": max(outputs.count(text) for text in distinct),
             "seed": SEED,
             "temperature": 0.0,
         },

@@ -112,6 +112,8 @@ def esc(value):
 def _num(value):
     if value is None:
         return "&ndash;"
+    if isinstance(value, bool):
+        return "yes" if value else "no"
     if isinstance(value, float):
         if abs(value) >= 100:
             return esc("%.0f" % value)
